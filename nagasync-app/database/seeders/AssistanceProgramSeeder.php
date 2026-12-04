@@ -1,0 +1,196 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\AssistanceProgram;
+use Illuminate\Database\Seeder;
+
+class AssistanceProgramSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $eduRequiredDocs = [
+            ['label' => 'Authenticated Matriculation of Student', 'copies' => 3, 'required' => true],
+            ['label' => 'Valid ID / School ID', 'copies' => 3, 'required' => true],
+            ['label' => 'Certificate of Indigency', 'copies' => 3, 'required' => true],
+            ['label' => 'Letter of Intent', 'copies' => 3, 'required' => true],
+        ];
+
+        $fourPsRequiredDocs = [
+            ['label' => 'Birth Certificate', 'copies' => 1, 'required' => true],
+            ['label' => 'Valid ID', 'copies' => 1, 'required' => true],
+            ['label' => 'Marriage Contract', 'copies' => 1, 'required' => false],
+            ['label' => 'School Enrollment of Students', 'copies' => 1, 'required' => true],
+            ['label' => 'Member Household Verification', 'copies' => 1, 'required' => true],
+        ];
+
+        $programs = [
+            // Module A: Educational Assistance Programs (Barangay Tier & City Hall Tier)
+            [
+                'code'                    => 'brgy-edu',
+                'name'                    => 'Barangay Educational Assistance (₱1,500 – ₱3,000)',
+                'module'                  => 'educational',
+                'agency'                  => 'Barangay Council',
+                'tier_scope'              => 'barangay',
+                'term'                    => '2026-2027-S1',
+                'eligible_levels'         => ['elementary', 'jhs', 'shs', 'vocational', 'college'],
+                'grant_tiers'             => ['elementary' => 1500, 'jhs' => 1800, 'shs' => 2200, 'vocational' => 2500, 'college' => 3000],
+                'required_documents'      => $eduRequiredDocs,
+                'household_cap'           => 3,
+                'budget_allocated'        => 300000,
+                'requires_4ps'            => false,
+                'excludes_national_grant' => false,
+                'is_active'               => true,
+            ],
+            [
+                'code'                    => 'city-edu',
+                'name'                    => 'City Hall Educational Assistance (₱4,000 – ₱10,000)',
+                'module'                  => 'educational',
+                'agency'                  => 'City of Naga',
+                'tier_scope'              => 'city_hall',
+                'term'                    => '2026-2027-S1',
+                'eligible_levels'         => ['elementary', 'jhs', 'shs', 'vocational', 'college'],
+                'grant_tiers'             => ['elementary' => 4000, 'jhs' => 5000, 'shs' => 6500, 'vocational' => 8000, 'college' => 10000],
+                'required_documents'      => $eduRequiredDocs,
+                'household_cap'           => 2,
+                'budget_allocated'        => 1000000,
+                'requires_4ps'            => false,
+                'excludes_national_grant' => false,
+                'is_active'               => true,
+            ],
+            [
+                'code'                    => '4ps-grant',
+                'name'                    => '4Ps Cash Grant (Landbank ATM Release)',
+                'module'                  => '4ps',
+                'agency'                  => 'DSWD 4Ps',
+                'tier_scope'              => '4ps',
+                'term'                    => '2026-2027-S1',
+                'eligible_levels'         => ['elementary', 'jhs', 'shs', 'vocational', 'college'],
+                'grant_tiers'             => ['elementary' => 1500, 'jhs' => 2000, 'shs' => 2500, 'vocational' => 3000, 'college' => 3000],
+                'required_documents'      => $fourPsRequiredDocs,
+                'household_cap'           => 3,
+                'budget_allocated'        => 800000,
+                'requires_4ps'            => true,
+                'excludes_national_grant' => false,
+                'is_active'               => true,
+            ],
+            [
+                'code'                    => 'dswd-aics-edu',
+                'name'                    => 'DSWD Educational Assistance (AICS)',
+                'module'                  => 'educational',
+                'agency'                  => 'DSWD',
+                'term'                    => '2026-2027-S1',
+                'eligible_levels'         => ['elementary', 'jhs', 'shs', 'vocational', 'college'],
+                'grant_tiers'             => ['elementary' => 1500, 'jhs' => 2000, 'shs' => 3000, 'vocational' => 4000, 'college' => 4000],
+                'household_cap'           => 3,
+                'budget_allocated'        => 500000,
+                'requires_4ps'            => false,
+                'excludes_national_grant' => false,
+                'is_active'               => true,
+            ],
+            [
+                'code'                    => 'dswd-4ps-college',
+                'name'                    => 'DSWD "Tuloy ang Pag-asa sa 4Ps"',
+                'module'                  => 'educational',
+                'agency'                  => 'DSWD 4Ps',
+                'term'                    => '2026-2027-S1',
+                'eligible_levels'         => ['vocational', 'college'],
+                'grant_tiers'             => ['vocational' => 5000, 'college' => 6000],
+                'household_cap'           => 2,
+                'budget_allocated'        => 400000,
+                'requires_4ps'            => true,
+                'excludes_national_grant' => false,
+                'is_active'               => true,
+            ],
+            [
+                'code'                    => 'pcso-edu',
+                'name'                    => 'PCSO Educational Assistance',
+                'module'                  => 'educational',
+                'agency'                  => 'PCSO',
+                'term'                    => '2026-2027-S1',
+                'eligible_levels'         => ['college'],
+                'grant_tiers'             => ['college' => 5000],
+                'household_cap'           => 2,
+                'budget_allocated'        => 350000,
+                'requires_4ps'            => false,
+                'excludes_national_grant' => false,
+                'is_active'               => true,
+            ],
+            [
+                'code'                    => 'ched-unifast',
+                'name'                    => 'CHED & UniFAST (TES / Tulong Dunong)',
+                'module'                  => 'educational',
+                'agency'                  => 'CHED / UniFAST',
+                'term'                    => '2026-2027-S1',
+                'eligible_levels'         => ['college'],
+                'grant_tiers'             => ['college' => 7500],
+                'household_cap'           => 2,
+                'budget_allocated'        => 600000,
+                'requires_4ps'            => false,
+                'excludes_national_grant' => true,
+                'is_active'               => true,
+            ],
+            [
+                'code'                    => 'lgu-edu',
+                'name'                    => 'LGU Naga Educational Scholarship',
+                'module'                  => 'educational',
+                'agency'                  => 'City of Naga',
+                'term'                    => '2026-2027-S1',
+                'eligible_levels'         => ['shs', 'vocational', 'college'],
+                'grant_tiers'             => ['shs' => 3000, 'vocational' => 4000, 'college' => 5000],
+                'household_cap'           => 2,
+                'budget_allocated'        => 800000,
+                'requires_4ps'            => false,
+                'excludes_national_grant' => true,
+                'is_active'               => true,
+            ],
+            // Module B: AICS Social Welfare & Cash Assistance
+            [
+                'code'                    => 'aics-medical',
+                'name'                    => 'AICS Medical Assistance & Guarantee Letter',
+                'module'                  => 'aics',
+                'agency'                  => 'CSWDO / Mayor',
+                'term'                    => null,
+                'eligible_levels'         => null,
+                'grant_tiers'             => null,
+                'household_cap'           => null,
+                'budget_allocated'        => 1000000,
+                'requires_4ps'            => false,
+                'excludes_national_grant' => false,
+                'is_active'               => true,
+            ],
+            [
+                'code'                    => 'aics-burial',
+                'name'                    => 'AICS Burial Assistance',
+                'module'                  => 'aics',
+                'agency'                  => 'CSWDO / Mayor',
+                'term'                    => null,
+                'eligible_levels'         => null,
+                'grant_tiers'             => null,
+                'household_cap'           => null,
+                'budget_allocated'        => 500000,
+                'requires_4ps'            => false,
+                'excludes_national_grant' => false,
+                'is_active'               => true,
+            ],
+            [
+                'code'                    => 'aics-crisis',
+                'name'                    => 'AICS Food & Transportation Crisis Aid',
+                'module'                  => 'aics',
+                'agency'                  => 'CSWDO',
+                'term'                    => null,
+                'eligible_levels'         => null,
+                'grant_tiers'             => null,
+                'household_cap'           => null,
+                'budget_allocated'        => 300000,
+                'requires_4ps'            => false,
+                'excludes_national_grant' => false,
+                'is_active'               => true,
+            ],
+        ];
+
+        foreach ($programs as $row) {
+            AssistanceProgram::updateOrCreate(['code' => $row['code']], $row);
+        }
+    }
+}
