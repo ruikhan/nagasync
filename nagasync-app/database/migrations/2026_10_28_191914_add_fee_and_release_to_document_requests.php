@@ -8,15 +8,19 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::table('document_requests', function (Blueprint $table) {
-            $table->decimal('fee_total', 10, 2)->nullable();
-            $table->json('fee_breakdown')->nullable();
-            $table->timestamp('fee_computed_at')->nullable();
-            $table->decimal('amount_paid', 10, 2)->nullable();
-            $table->string('official_receipt_no', 50)->nullable();
-            $table->timestamp('released_at')->nullable();
-            $table->foreignId('released_by')->nullable()->constrained('users')->nullOnDelete();
-        });
+        // Each column is checked first, so a half-finished run can be safely repeated.
+        $this->addIfMissing('fee_total', fn (Blueprint $table) => $table->decimal('fee_total', 10, 2)->nullable());
+        $this->addIfMissing('fee_breakdown', fn (Blueprint $table) => $table->json('fee_breakdown')->nullable());
+        $this->addIfMissing('fee_computed_at', fn (Blueprint $table) => $table->timestamp('fee_computed_at')->nullable());
+        $this->addIfMissing('amount_paid', fn (Blueprint $table) => $table->decimal('amount_paid', 10, 2)->nullable());
+        $this->addIfMissing('official_receipt_no', fn (Blueprint $table) => $table->string('official_receipt_no', 50)->nullable());
+        $this->addIfMissing('released_at', fn (Blueprint $table) => $table->timestamp('released_at')->nullable());
+        $this->addIfMissing('released_by', fn (Blueprint $table) => $table->foreignId('released_by')->nullable()->constrained('users')->nullOnDelete());
+
+        // SHOW COLUMNS and MODIFY ... ENUM only exist in MySQL and MariaDB.
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            return;
+        }
 
         // If `status` is an ENUM, add 'released' while keeping every existing value.
         $col = DB::selectOne("SHOW COLUMNS FROM document_requests WHERE Field = 'status'");
@@ -34,5 +38,12 @@ return new class extends Migration {
             $table->dropConstrainedForeignId('released_by');
             $table->dropColumn(['fee_total', 'fee_breakdown', 'fee_computed_at', 'amount_paid', 'official_receipt_no', 'released_at']);
         });
+    }
+
+    private function addIfMissing(string $column, Closure $definition): void
+    {
+        if (! Schema::hasColumn('document_requests', $column)) {
+            Schema::table('document_requests', $definition);
+        }
     }
 };
