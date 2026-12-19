@@ -5,14 +5,17 @@ namespace App\Http\Controllers\Staff;
 use App\Http\Controllers\Controller;
 use App\Models\MarketPrice;
 use App\Services\Analytics\MarketAnalytics;
+use App\Services\DepartmentAccess;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class MarketPriceController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        abort_unless($request->user()->role === 'admin' || DepartmentAccess::cityAllowed($request->user(), 'businesses'), 403);
+
         return Inertia::render('Staff/Market/Index', [
             'categories' => MarketPrice::CATEGORIES,
             'recent' => MarketPrice::latest('recorded_on')->latest('id')->take(20)->get()->map(fn ($p) => [
@@ -25,6 +28,8 @@ class MarketPriceController extends Controller
 
     public function store(Request $request)
     {
+        abort_unless($request->user()->role === 'admin' || DepartmentAccess::cityAllowed($request->user(), 'businesses'), 403);
+
         $data = $request->validate([
             'commodity'   => ['required', 'string', 'max:100'],
             'category'    => ['required', Rule::in(MarketPrice::CATEGORIES)],

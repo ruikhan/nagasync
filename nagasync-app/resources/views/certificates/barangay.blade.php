@@ -33,7 +33,9 @@
 
 @php
     // Built here rather than inline: Blade skips a directive written right after a letter
-    $address   = $raw['address'] ?? '—';
+    $rawAddr   = trim((string) ($raw['address'] ?? ''));
+    $cleanAddr = trim((string) preg_replace('/,\s*(brgy\.?|barangay)\s+[^,]+(,\s*(city of naga|naga city))?$/i', '', $rawAddr));
+    $address   = $cleanAddr !== '' ? $cleanAddr : ($rawAddr !== '' ? $rawAddr : '—');
     $civil     = !empty($raw['civil_status']) ? ', ' . strtolower($raw['civil_status']) : '';
     $years     = !empty($raw['years_of_residency']) ? ', and has resided in this barangay for ' . $raw['years_of_residency'] . ' year(s)' : '';
     $household = !empty($raw['household_members']) ? ', with ' . $raw['household_members'] . ' household member(s)' : '';

@@ -2,16 +2,11 @@
 /**
  * The "request a document" popup: a full-height bottom sheet on phones, a centred dialog on larger
  * screens. It wraps RequestDocumentForm, so it asks for exactly what the Documents page asks for.
- *
- *   <RequestDocumentModal :open="open" :data="requestForm" type="Barangay Clearance" @close="open = false" />
- *
- * Accessible: focus moves into the dialog and is trapped there, Esc closes it, and focus returns to
- * the button that opened it. Closing with something typed or attached asks before discarding it.
  */
 import ConfirmDialog from '@/Components/ConfirmDialog.vue';
 import RequestDocumentForm from '@/Components/RequestDocumentForm.vue';
 import { Link } from '@inertiajs/vue3';
-import { BadgeCheck, X } from 'lucide-vue-next';
+import { ArrowRight, BadgeCheck, X } from 'lucide-vue-next';
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 
 const props = defineProps({
@@ -26,7 +21,7 @@ const emit = defineEmits(['close', 'submitted']);
 const dialog = ref(null);
 const doneEl = ref(null);
 const formRef = ref(null);
-const done = ref(null); // { type, resumeFor } once the request was sent
+const done = ref(null); // { type, resumeFor, trackingNumber } once the request was sent
 const discarding = ref(false);
 const formKey = ref(0); // a fresh form every time the popup opens
 let opener = null;
@@ -98,50 +93,64 @@ function trap(e) {
 
 <template>
     <Teleport to="body">
-        <div v-if="open" class="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" @keydown.esc.stop.prevent="requestClose">
-            <button type="button" tabindex="-1" aria-label="Close" class="absolute inset-0 bg-[#1B1340]/60" @click="requestClose"></button>
+        <div v-if="open" class="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-6" @keydown.esc.stop.prevent="requestClose">
+            <button type="button" tabindex="-1" aria-label="Close" class="absolute inset-0 bg-[#0c0820]/50 backdrop-blur-xl transition-opacity" @click="requestClose"></button>
 
             <Transition appear
-                        enter-active-class="transition duration-200 ease-out motion-reduce:transition-none"
-                        enter-from-class="translate-y-8 opacity-0 sm:translate-y-0 sm:scale-95"
+                        enter-active-class="transition duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                        enter-from-class="translate-y-6 opacity-0 sm:translate-y-2 sm:scale-[0.97]"
                         enter-to-class="translate-y-0 opacity-100 sm:scale-100">
                 <div ref="dialog" role="dialog" aria-modal="true" aria-labelledby="request-modal-title" tabindex="-1"
-                     class="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl focus:outline-none sm:max-w-2xl sm:rounded-3xl"
-                     @keydown="trap" @scroll.passive="$event.currentTarget.scrollTop = 0">
-                    <header class="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-5 py-3">
-                        <h2 id="request-modal-title" class="text-lg font-extrabold text-[#3D2470]">
-                            {{ done ? 'Request sent' : 'Request a document' }}
-                        </h2>
+                     class="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[2rem] border border-white/80 bg-[#f6f6fb]/95 text-ns-ink shadow-mac-sheet ring-1 ring-black/[0.06] backdrop-blur-2xl focus:outline-none sm:max-w-2xl sm:rounded-[2rem]"
+                     @keydown="trap">
+                    <!-- Top Coral-Plum-Cobalt spectrum hairline -->
+                    <div class="ns-spectrum-line h-1 shrink-0" aria-hidden="true"></div>
+
+                    <!-- Mobile sheet grabber -->
+                    <div class="flex justify-center bg-white/95 pt-2 sm:hidden" aria-hidden="true">
+                        <span class="h-1 w-10 rounded-full bg-slate-300/90"></span>
+                    </div>
+
+                    <header class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-5 py-3.5 backdrop-blur-xl sm:px-6">
+                        <div class="min-w-0">
+                            <p class="text-[10px] font-bold uppercase tracking-widest text-ns-violet">
+                                {{ done ? 'Confirmation' : 'NagaSync Application' }}
+                            </p>
+                            <h2 id="request-modal-title" class="truncate text-lg font-extrabold tracking-tight text-ns-ink sm:text-xl">
+                                {{ done ? 'Request submitted' : 'Request a document' }}
+                            </h2>
+                        </div>
                         <button type="button" aria-label="Close" @click="requestClose"
-                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D2470]">
-                            <X class="h-5 w-5" aria-hidden="true" />
+                                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100/90 text-slate-500 ring-1 ring-slate-200/80 transition hover:bg-slate-200/80 hover:text-ns-ink active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet">
+                            <X class="h-4 w-4" aria-hidden="true" />
                         </button>
                     </header>
 
-                    <!-- `relative` matters: the form hides its file inputs with position:absolute (sr-only). Without it they are
-                         placed against the dialog frame, escape this scroll area, and focusing one scrolls the whole frame
-                         (header gone, blank space below). -->
-                    <div class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
+                    <!-- `relative` matters: sr-only file inputs stay contained in this scroll region -->
+                    <div class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6">
                         <!-- Sent -->
-                        <div v-if="done" ref="doneEl" role="status" tabindex="-1" class="py-6 text-center focus:outline-none">
-                            <BadgeCheck class="mx-auto h-12 w-12 text-emerald-500" aria-hidden="true" />
-                            <h3 class="mt-4 text-xl font-extrabold text-[#3D2470]">Request submitted!</h3>
-                            <p class="mx-auto mt-2 max-w-sm text-sm text-gray-600">
-                                Staff will check your documents. Follow its progress under <strong>Activity</strong> and keep your tracking number.
+                        <div v-if="done" ref="doneEl" role="status" tabindex="-1" class="rounded-[1.5rem] border border-slate-200/80 bg-white px-5 py-7 text-center shadow-sm focus:outline-none">
+                            <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-[1.25rem] bg-emerald-100 text-emerald-600 shadow-sm">
+                                <BadgeCheck class="h-9 w-9" aria-hidden="true" />
+                            </span>
+                            <h3 class="mt-4 text-xl font-extrabold tracking-tight text-ns-ink">Request submitted!</h3>
+                            <p class="mx-auto mt-1.5 max-w-sm text-sm text-slate-600">
+                                Staff will verify your attachments. Follow live progress anytime inside <strong>Activity</strong>.
                             </p>
-                            <p v-if="done.trackingNumber" class="mx-auto mt-3 max-w-sm rounded-2xl bg-[#F1E8F6] p-3 text-sm text-[#3D2470]">
-                                Tracking number<br><strong class="font-mono text-base tracking-wide">{{ done.trackingNumber }}</strong>
-                            </p>
-                            <p v-if="done.resumeFor" class="mx-auto mt-3 max-w-sm rounded-2xl bg-sky-50 p-3 text-sm text-sky-900">
+                            <div v-if="done.trackingNumber" class="mx-auto mt-4 max-w-xs rounded-2xl border border-slate-200/80 bg-[#f5f6fa] p-3.5">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tracking number</p>
+                                <p class="mt-1 select-all font-mono text-base font-extrabold tracking-wide text-ns-navy">{{ done.trackingNumber }}</p>
+                            </div>
+                            <p v-if="done.resumeFor" class="mx-auto mt-3 max-w-sm rounded-2xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
                                 Once it is approved, come back and continue your <strong>{{ done.resumeFor }}</strong>.
                             </p>
-                            <div class="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+                            <div class="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
                                 <Link v-if="showTrackLink" :href="route('documents.index')"
-                                      class="inline-flex items-center justify-center rounded-2xl bg-[#F04A2B] px-6 py-3 font-bold text-white shadow hover:bg-[#D93C1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F04A2B] focus-visible:ring-offset-2">
-                                    Track in Activity
+                                      class="cz-btn-dark inline-flex items-center justify-center gap-1.5 rounded-full px-6 py-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                                    Track in Activity <ArrowRight class="h-4 w-4" aria-hidden="true" />
                                 </Link>
                                 <button type="button" @click="emit('close')"
-                                        class="inline-flex items-center justify-center rounded-2xl px-6 py-3 font-bold text-[#3D2470] ring-1 ring-[#3D2470]/30 hover:bg-[#F1E8F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3D2470]">
+                                        class="inline-flex items-center justify-center rounded-full border border-slate-200 bg-slate-100 px-6 py-3 text-sm font-bold text-[#0a0a0f] transition hover:bg-slate-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
                                     Done
                                 </button>
                             </div>

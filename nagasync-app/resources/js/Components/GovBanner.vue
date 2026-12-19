@@ -3,14 +3,18 @@ import { Landmark } from 'lucide-vue-next';
 </script>
 
 <template>
-    <!-- Official-site strip shown at the top of every page: the "centralized governance" signature -->
-    <div class="border-b border-white/5 bg-black/30 text-[11px] text-white/70">
+    <!-- Sleek Apple macOS Menu Bar top governance strip -->
+    <div class="relative z-40 bg-[#0b101d]/95 text-[11px] text-slate-200 backdrop-blur-xl">
         <div class="mx-auto flex max-w-7xl items-center gap-2 px-4 py-1.5 sm:px-6">
-            <Landmark class="h-3.5 w-3.5 shrink-0 text-[var(--cc-sun)]" aria-hidden="true" />
-            <!-- <span class="font-semibold tracking-wide">Republic of the Philippines · City of Naga</span> -->
-            <span class="font-semibold tracking-wide">Justine Philip Villarosa · Lead Developer</span>
-            <span class="ml-auto hidden sm:inline">Centralized Governance Portal</span>
+            <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-[linear-gradient(135deg,rgba(221,97,97,0.28),rgba(41,87,234,0.28))] text-indigo-200 ring-1 ring-white/20">
+                <Landmark class="h-2.5 w-2.5" aria-hidden="true" />
+            </span>
+            <span class="truncate font-semibold tracking-wide text-slate-100">Justine Philip Villarosa · Lead Developer</span>
+            <span class="ml-auto hidden shrink-0 items-center gap-1.5 text-slate-400 sm:inline-flex">
+                <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true"></span>
+                Centralized Governance Portal
+            </span>
         </div>
-        <div class="h-0.5 bg-[image:var(--cc-grad)]" aria-hidden="true"></div>
+        <div class="ns-spectrum-line h-[1.5px] opacity-85" aria-hidden="true"></div>
     </div>
 </template>

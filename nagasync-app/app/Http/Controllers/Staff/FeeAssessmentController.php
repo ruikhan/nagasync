@@ -22,7 +22,7 @@ class FeeAssessmentController extends Controller
     public function store(Request $request, DocumentRequest $documentRequest, DocumentFeeCalculator $fees)
     {
         abort_unless(in_array($request->user()->role, self::ROLES, true), 403);
-        abort_unless(ReviewAccess::canReview($request->user(), $documentRequest), 403); // office-scoped
+        abort_unless(ReviewAccess::canDecideRequest($request->user(), $documentRequest), 403); // office-scoped
         abort_unless($documentRequest->isCityLevel(), 404);
         abort_unless(
             in_array($documentRequest->status, self::ASSESSABLE, true),

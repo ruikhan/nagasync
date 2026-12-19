@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Citizen;
 
 use App\Http\Controllers\Controller;
+use App\Models\AssistanceApplication;
 use App\Models\DocumentRequest;
 use App\Models\DocumentRequirement;
 use App\Models\RequestAttachment;
 use App\Services\DocumentFeeCalculator;
+use App\Services\DocumentProfileResolver;
 use App\Services\RequestFormData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -28,7 +30,7 @@ class DocumentController extends Controller
         $user = $request->user();
 
         $docs = $user->documentRequests()
-            ->with(['attachments.linkedDocument', 'attachments.requirement'])
+            ->with(['attachments.linkedDocument', 'attachments.requirement', 'endorsements'])
             ->latest()
             ->get()
             ->map(fn ($d) => $d->only([
@@ -37,6 +39,13 @@ class DocumentController extends Controller
                     // City Hall fee assessment and counter release
                     'fee_total', 'fee_breakdown', 'released_at', 'official_receipt_no',
                 ]) + [
+                    'is_business_permit' => $d->isBusinessPermit(),
+                    'endorsements'       => $d->endorsements->map(fn ($e) => [
+                        'department'  => $e->department,
+                        'status'      => $e->status,
+                        'remarks'     => $e->remarks,
+                        'reviewed_at' => $e->reviewed_at?->toDayDateTimeString(),
+                    ])->values(),
                     'verify_url'  => in_array($d->status, ['approved', 'released'], true) ? $d->verificationUrl() : null,
                     'attachments' => $d->attachments->map(fn ($a) => [
                         'id'                      => $a->id,
@@ -44,6 +53,7 @@ class DocumentController extends Controller
                         'original_name'           => $a->original_name,
                         'review_status'           => $a->review_status,
                         'reviewer_remarks'        => $a->reviewer_remarks,
+                        'from_profile'            => is_string($a->file_path) && str_starts_with($a->file_path, 'residents/'),
                         'linked'                  => $a->isLinked() ? [
                             'tracking_number' => $a->linkedDocument?->tracking_number,
                             'valid'           => $a->isStillValid($d->user_id),
@@ -52,25 +62,75 @@ class DocumentController extends Controller
                     ])->values(),
                 ]);
 
+        $assistanceApps = AssistanceApplication::where('user_id', $user->id)
+            ->with(['program:id,name,agency,module', 'attachments:id,assistance_application_id,document_label,original_name'])
+            ->latest()
+            ->get()
+            ->map(fn (AssistanceApplication $a) => [
+                'id'                      => $a->id,
+                'tracking_number'         => $a->tracking_number,
+                'program_name'            => $a->program?->name,
+                'agency'                  => $a->program?->agency,
+                'module'                  => $a->program?->module,
+                'category'                => $a->category,
+                'is_emergency'            => $a->is_emergency,
+                'status'                  => $a->status,
+                'beneficiary_name'        => $a->beneficiary_name,
+                'student_lrn'             => $a->student_lrn,
+                'education_level'         => $a->education_level,
+                'school_name'             => $a->school_name,
+                'grant_amount'            => $a->grant_amount !== null ? (float) $a->grant_amount : null,
+                'payout_mode'             => $a->payout_mode,
+                'release_schedule_status' => $a->release_schedule_status ?? 'tba',
+                'release_announcement'    => $a->release_announcement,
+                'landbank_card_last4'     => $a->landbank_card_last4,
+                'partner_facility'        => $a->partner_facility,
+                'disbursement_ref'        => $a->disbursement_ref,
+                'remarks'                 => $a->remarks,
+                'created_at'              => $a->created_at?->toIso8601String(),
+                'created_display'         => $a->created_at?->toDayDateTimeString(),
+                'verify_url'              => ($a->isApprovedForRelease() || $a->isReleased()) ? $a->verificationUrl() : null,
+                'attachments'             => $a->attachments->map(fn ($f) => [
+                    'id'    => $f->id,
+                    'label' => $f->document_label,
+                    'name'  => $f->original_name,
+                ])->values(),
+            ]);
+
         // ?type=Barangay Clearance opens the form on that document (links from elsewhere in the app)
         $type = $request->query('type');
+        $tab = $request->query('tab') === 'assistance' ? 'assistance' : 'documents';
 
-        // The form's own data (types, requirements, purposes, reusable documents) comes from one
-        // shared builder, so this page and the popup on Services always show the same form.
         return Inertia::render('Citizen/Documents/Index', $form->for($user) + [
-            'documents'      => $docs,
-            'preselect'      => is_string($type) && in_array($type, DocumentRequest::TYPES, true) ? $type : null,
-            'convenienceFee' => (float) config('nagasync.convenience_fee') / 100, // centavos -> pesos
+            'documents'              => $docs,
+            'assistanceApplications' => $assistanceApps,
+            'initialTab'             => $tab,
+            'preselect'              => is_string($type) && in_array($type, DocumentRequest::TYPES, true) ? $type : null,
+            'convenienceFee'         => (float) config('nagasync.convenience_fee') / 100, // centavos -> pesos
         ]);
     }
 
-    public function store(Request $request, DocumentFeeCalculator $fees)
+    public function store(Request $request, DocumentFeeCalculator $fees, DocumentProfileResolver $resolver)
     {
         $user = $request->user();
 
         $type     = is_string($request->input('document_type')) ? $request->input('document_type') : '';
-        $purposes = $fees->purposes($type);                                   // key => label/fee, or [] (free-text purpose)
-        $fields   = config('nagasync_documents.personal_info')[$type] ?? [];  // the details printed on the certificate
+        $purposes = $fees->purposes($type);
+        $fields   = $resolver->fieldsFor($type);
+
+        // Auto-fill personal_info from the citizen's verified registration profile so one-tap
+        // requests don't need manual re-entry, while preserving explicit overrides.
+        if ($type !== '') {
+            $prefill = $resolver->prefillFor($user, $type);
+            $submitted = is_array($request->input('personal_info')) ? $request->input('personal_info') : [];
+            $merged = array_merge(
+                $prefill,
+                array_filter($submitted, fn ($v) => $v !== null && $v !== '')
+            );
+            if ($merged !== []) {
+                $request->merge(['personal_info' => $merged]);
+            }
+        }
 
         $personalRules = [];
         foreach ($fields as $f) {
@@ -79,9 +139,7 @@ class DocumentController extends Controller
 
         $data = $request->validate([
             'document_type' => ['required', Rule::in(DocumentRequest::TYPES)],
-            // A type with a purpose list asks for one of its keys; the others keep the free-text box
             'purpose_key'   => $purposes ? ['required', Rule::in(array_keys($purposes))] : ['nullable'],
-            // Not asked for documents where the business itself is the purpose (e.g. Business Permit)
             'purpose'       => [
                 Rule::requiredIf(! $purposes && ! in_array($type, DocumentRequest::PURPOSELESS_TYPES, true)),
                 'nullable', 'string', 'max:255',
@@ -108,8 +166,7 @@ class DocumentController extends Controller
             return back()->withErrors(['document_type' => 'Set your barangay before requesting documents.']);
         }
 
-        // One open City Hall request per document type, so the counter never sees two live QR codes
-        // for the same permit. (Barangay documents can be requested again for a different purpose.)
+        // One open City Hall request per document type
         if (in_array($data['document_type'], DocumentRequest::CITY_TYPES, true)
             && $user->documentRequests()
                 ->where('document_type', $data['document_type'])
@@ -133,16 +190,16 @@ class DocumentController extends Controller
             ]);
         }
 
-        // Only requirements configured for this type are honoured; unknown ids are ignored.
         $requirements = DocumentRequirement::active()
             ->where('document_type', $data['document_type'])
             ->forPurpose($purposeKey)
             ->orderBy('sort_order')
             ->get();
 
-        $errors  = [];
-        $linked  = []; // requirement id => approved DocumentRequest to link
-        $hasFile = []; // requirement id => bool (file usable for this requirement)
+        $errors      = [];
+        $linked      = []; // requirement id => approved DocumentRequest to link
+        $hasFile     = []; // requirement id => bool (file uploaded for this request)
+        $fromProfile = []; // requirement id => profile_source ('valid_id' | 'id_photo')
 
         foreach ($requirements as $req) {
             $linkId = $request->input("links.{$req->id}");
@@ -161,12 +218,20 @@ class DocumentController extends Controller
             $hasFile[$req->id] = $request->hasFile("files.{$req->id}")
                 && (! $req->isIssuedKind() || $req->allow_upload_fallback);
 
-            // A camera requirement takes a photo, never a PDF
             if ($hasFile[$req->id] && $req->isCameraKind() && ! $this->isImage($request->file("files.{$req->id}"))) {
                 $errors["files.{$req->id}"] = 'Take the photo with your camera (JPG or PNG).';
             }
 
-            if ($req->is_required && ! isset($linked[$req->id]) && ! $hasFile[$req->id] && ! isset($errors["files.{$req->id}"])) {
+            if (! $hasFile[$req->id] && ! isset($linked[$req->id]) && $req->isSatisfiableByProfile($user)) {
+                $fromProfile[$req->id] = $req->profile_source;
+            }
+
+            if ($req->is_required
+                && ! isset($linked[$req->id])
+                && ! $hasFile[$req->id]
+                && ! isset($fromProfile[$req->id])
+                && ! isset($errors["files.{$req->id}"])
+            ) {
                 $errors["files.{$req->id}"] = $req->isIssuedKind()
                     ? "Link your approved {$req->satisfied_by_type}" . ($req->allow_upload_fallback ? ' or upload a copy.' : '.')
                     : "{$req->name} is required.";
@@ -180,7 +245,10 @@ class DocumentController extends Controller
         $storedPaths = [];
 
         try {
-            $doc = DB::transaction(function () use ($user, $data, $requirements, $linked, $hasFile, $request, $fees, $purposeKey, $personalInfo, &$storedPaths) {
+            $doc = DB::transaction(function () use (
+                $user, $data, $requirements, $linked, $hasFile, $fromProfile,
+                $request, $fees, $resolver, $purposeKey, $personalInfo, &$storedPaths
+            ) {
                 $doc = $user->documentRequests()->create(
                     Arr::only($data, ['document_type', 'purpose']) + [
                         'purpose_key'     => $purposeKey,
@@ -190,8 +258,8 @@ class DocumentController extends Controller
                     ]
                 );
 
-                // The fee is frozen now unless staff must enter a declared amount (permits, cedula).
-                // Free documents get a zero fee, so they can be issued the moment they are approved.
+                $resolver->syncBlankOptionalFields($user, $personalInfo);
+
                 if (! $fees->needsDeclaredAmount($doc->document_type)) {
                     $fee = $fees->compute($doc);
                     $doc->update(['fee_total' => $fee['total'], 'fee_breakdown' => $fee, 'fee_computed_at' => now()]);
@@ -199,7 +267,6 @@ class DocumentController extends Controller
 
                 foreach ($requirements as $req) {
                     if (isset($linked[$req->id])) {
-                        // The system already knows this document is genuine: no staff check needed.
                         $doc->attachments()->create([
                             'document_requirement_id'    => $req->id,
                             'linked_document_request_id' => $linked[$req->id]->id,
@@ -218,33 +285,44 @@ class DocumentController extends Controller
                             'mime_type'               => $file->getMimeType(),
                             'size'                    => $file->getSize(),
                         ]);
+
+                        // Save first-time 1x1 photo back to the user profile so subsequent requests are 1-tap
+                        if ($req->profile_source === DocumentRequirement::PROFILE_ID_PHOTO && ! $user->hasIdPhotoOnFile()) {
+                            $profilePhotoPath = "residents/{$user->id}/photo-" . basename($path);
+                            Storage::disk('local')->copy($path, $profilePhotoPath);
+                            $storedPaths[] = $profilePhotoPath;
+
+                            $user->forceFill([
+                                'id_photo_path'          => $profilePhotoPath,
+                                'id_photo_original_name' => $file->getClientOriginalName(),
+                                'id_photo_mime_type'     => $file->getMimeType(),
+                                'id_photo_size'          => $file->getSize(),
+                            ])->save();
+                        }
+                    } elseif (isset($fromProfile[$req->id])) {
+                        $this->attachFromProfile($doc, $req, $user, $fromProfile[$req->id]);
                     }
                 }
 
                 return $doc;
             });
         } catch (\Throwable $e) {
-            // Don't leave orphaned private files if the transaction rolled back.
             Storage::disk('local')->delete($storedPaths);
             throw $e;
         }
 
-        // The number is in the message too, so the popup can show it without any extra shared props
         return back()
-            ->with('success', "Request submitted. Your tracking number is {$doc->tracking_number}. Staff will review your documents.")
+            ->with('success', "Request submitted. Your tracking number is {$doc->tracking_number}. Staff will review your request.")
             ->with('tracking_number', $doc->tracking_number);
     }
 
     /**
      * Citizen uploads (or replaces) one requirement on their own request.
-     * Allowed when the item was rejected, its linked document is no longer valid,
-     * or nothing has been provided for it yet (e.g. an optional requirement).
      */
     public function resubmit(Request $request, DocumentRequest $documentRequest, DocumentRequirement $requirement)
     {
         $this->authorizeEdit($request, $documentRequest, $requirement);
 
-        // An issued-document requirement may forbid paper copies
         abort_if($requirement->isIssuedKind() && ! $requirement->allow_upload_fallback, 422);
 
         $request->validate(['file' => array_merge(['required'], self::FILE_RULES)]);
@@ -257,7 +335,6 @@ class DocumentController extends Controller
             ->where('document_requirement_id', $requirement->id)
             ->first();
 
-        // A verified or still-pending item must not be silently replaced.
         abort_if($existing && ! $existing->isReplaceable($documentRequest->user_id), 422);
 
         $file    = $request->file('file');
@@ -329,13 +406,36 @@ class DocumentController extends Controller
         $svg = Cache::remember('qr:' . md5($url), now()->addDay(), fn () =>
             (string) QrCode::format('svg')->size(220)->margin(1)->generate($url));
 
-        return response($svg, 200, [
+        $headers = [
             'Content-Type'  => 'image/svg+xml',
             'Cache-Control' => 'private, max-age=86400',
-        ]);
+        ];
+        if ($request->boolean('download')) {
+            $headers['Content-Disposition'] = 'attachment; filename="' . $documentRequest->tracking_number . '-qr.svg"';
+        }
+
+        return response($svg, 200, $headers);
     }
 
     // ---- helpers ---------------------------------------------------------
+
+    private function attachFromProfile(DocumentRequest $doc, DocumentRequirement $req, $user, string $source): void
+    {
+        $isPhoto = $source === DocumentRequirement::PROFILE_ID_PHOTO;
+
+        $doc->attachments()->create([
+            'document_requirement_id' => $req->id,
+            'file_path'               => $isPhoto ? $user->id_photo_path : $user->valid_id_path,
+            'original_name'           => $isPhoto
+                ? ($user->id_photo_original_name ?? 'Registered 1x1 Photo')
+                : ($user->valid_id_original_name ?? ($user->valid_id_type ? "Verified {$user->valid_id_type}" : 'Registered Valid ID')),
+            'mime_type'               => $isPhoto ? $user->id_photo_mime_type : $user->valid_id_mime_type,
+            'size'                    => $isPhoto ? $user->id_photo_size : $user->valid_id_size,
+            'review_status'           => 'verified',
+            'reviewed_by'             => $user->resident_verified_by,
+            'reviewed_at'             => $user->resident_verified_at ?? now(),
+        ]);
+    }
 
     /** Validation rules for one personal-info field (see config/nagasync_documents.php). */
     private function personalRule(array $f): array
@@ -366,14 +466,14 @@ class DocumentController extends Controller
         );
     }
 
-    /** Create or replace the attachment row, removing a replaced private file. */
+    /** Create or replace the attachment row, removing a replaced per-request file (never a shared profile file). */
     private function saveAttachment(DocumentRequest $doc, DocumentRequirement $requirement, ?RequestAttachment $existing, array $fields): void
     {
         if ($existing) {
             $oldPath = $existing->file_path;
             $existing->update($fields);
 
-            if ($oldPath && $oldPath !== ($fields['file_path'] ?? null)) {
+            if ($oldPath && $oldPath !== ($fields['file_path'] ?? null) && str_starts_with($oldPath, 'requirements/')) {
                 Storage::disk('local')->delete($oldPath);
             }
         } else {

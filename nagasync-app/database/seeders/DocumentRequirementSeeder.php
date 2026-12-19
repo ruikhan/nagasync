@@ -9,7 +9,7 @@ use Illuminate\Database\Seeder;
  * Barangay-level requirements. Confirm against the actual Naga City / barangay rules before
  * launch. The City Hall types are in CityDocumentRequirementsSeeder.
  *
- *   upload(): the citizen attaches a file that staff verify
+ *   upload(): the citizen attaches a file that staff verify (or auto-satisfied from verified profile)
  *   issued(): satisfied by a released NagaSync document of another type (auto-checked), with an
  *             optional upload fallback for paper copies
  * purpose_keys limits a requirement to some purposes (null = every purpose).
@@ -24,23 +24,48 @@ class DocumentRequirementSeeder extends Seeder
         $nonStudent = collect(config('nagasync.clearance_purposes'))
             ->reject(fn ($p) => $p['student'])->keys()->all();
 
-        $id        = $this->upload('Valid government ID', 'Front and back, clear and readable.');
+        $id = $this->upload(
+            'Valid government ID',
+            'Automatically satisfied by your verified registration ID, or attach front and back if not yet on file.',
+            true,
+            null,
+            DocumentRequirement::PROFILE_VALID_ID
+        );
 
         $catalog = [
             'Barangay Clearance' => [
                 $id,
-                $this->camera('Recent 1x1 photo', 'Take a live photo with your camera. Plain background, face clearly visible.'),
-                $this->issued('Community tax certificate (cedula)', 'Community Tax Certificate',
-                    'Link your released cedula, or upload a copy. Not needed for school or scholarship.', true, 365, $nonStudent),
+                $this->camera(
+                    'Recent 1x1 photo',
+                    'Uses your saved registration 1x1 photo automatically, or capture once with your camera.',
+                    true,
+                    DocumentRequirement::PROFILE_ID_PHOTO
+                ),
+                $this->issued(
+                    'Community tax certificate (cedula)',
+                    'Community Tax Certificate',
+                    'Link your released cedula, or upload a copy. Not needed for school or scholarship.',
+                    true,
+                    365,
+                    $nonStudent
+                ),
             ],
             'Certificate of Residency' => [$id],
             'Certificate of Indigency' => [
                 $id,
-                $this->upload('Letter stating purpose', 'Short signed letter explaining why you need the certificate.'),
+                $this->upload(
+                    'Letter stating purpose',
+                    'Optional supporting letter; your selected purpose and household profile are submitted automatically.',
+                    false
+                ),
             ],
             'First-Time Jobseeker Certification' => [
                 $id,
-                $this->upload('Oath of undertaking', 'Signed oath that this is your first time seeking employment (RA 11261).'),
+                $this->upload(
+                    'Oath of undertaking',
+                    'Optional online upload of signed RA 11261 oath (can be signed upon claiming if not uploaded).',
+                    false
+                ),
             ],
             'Business Clearance' => [
                 $id,
@@ -65,33 +90,50 @@ class DocumentRequirementSeeder extends Seeder
         }
     }
 
-    private function upload(string $name, string $description, bool $required = true, ?array $purposeKeys = null): array
-    {
+    private function upload(
+        string $name,
+        string $description,
+        bool $required = true,
+        ?array $purposeKeys = null,
+        ?string $profileSource = null
+    ): array {
         return [
             'name' => $name, 'description' => $description, 'is_required' => $required,
-            'kind' => DocumentRequirement::KIND_UPLOAD, 'satisfied_by_type' => null,
-            'allow_upload_fallback' => true, 'max_age_days' => null, 'purpose_keys' => $purposeKeys,
+            'kind' => DocumentRequirement::KIND_UPLOAD, 'profile_source' => $profileSource,
+            'satisfied_by_type' => null, 'allow_upload_fallback' => true,
+            'max_age_days' => null, 'purpose_keys' => $purposeKeys,
         ];
     }
 
-    /** A photo taken live in the browser. No upload fallback unless $fallback is true (camera blocked or missing). */
-    private function camera(string $name, string $description, bool $fallback = false): array
-    {
+    /** A photo taken live in the browser (or reused from the resident's saved 1x1 photo). */
+    private function camera(
+        string $name,
+        string $description,
+        bool $fallback = false,
+        ?string $profileSource = null
+    ): array {
         return [
             'name' => $name, 'description' => $description, 'is_required' => true,
-            'kind' => DocumentRequirement::KIND_CAMERA, 'satisfied_by_type' => null,
-            'allow_upload_fallback' => $fallback, 'max_age_days' => null, 'purpose_keys' => null,
+            'kind' => DocumentRequirement::KIND_CAMERA, 'profile_source' => $profileSource,
+            'satisfied_by_type' => null, 'allow_upload_fallback' => $fallback,
+            'max_age_days' => null, 'purpose_keys' => null,
         ];
     }
 
     /** $byType is the NagaSync document type that satisfies it. */
-    private function issued(string $name, string $byType, string $description, bool $fallback = true,
-                            int $days = self::ISSUED_MAX_AGE_DAYS, ?array $purposeKeys = null): array
-    {
+    private function issued(
+        string $name,
+        string $byType,
+        string $description,
+        bool $fallback = true,
+        int $days = self::ISSUED_MAX_AGE_DAYS,
+        ?array $purposeKeys = null
+    ): array {
         return [
             'name' => $name, 'description' => $description, 'is_required' => true,
-            'kind' => DocumentRequirement::KIND_ISSUED, 'satisfied_by_type' => $byType,
-            'allow_upload_fallback' => $fallback, 'max_age_days' => $days, 'purpose_keys' => $purposeKeys,
+            'kind' => DocumentRequirement::KIND_ISSUED, 'profile_source' => null,
+            'satisfied_by_type' => $byType, 'allow_upload_fallback' => $fallback,
+            'max_age_days' => $days, 'purpose_keys' => $purposeKeys,
         ];
     }
 }

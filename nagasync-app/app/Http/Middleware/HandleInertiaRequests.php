@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\DepartmentAccess;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -40,6 +41,15 @@ class HandleInertiaRequests extends Middleware
                 'resident_verified' => $user === null
                     ? false
                     : ($user->role !== 'citizen' || $user->resident_verified_at !== null),
+                'has_valid_id' => $user?->hasValidIdOnFile() ?? false,
+                'resident_rejection_remarks' => $user && $user->role === 'citizen' && $user->resident_verified_at === null
+                    ? $user->resident_rejection_remarks
+                    : null,
+                'department_access' => DepartmentAccess::permissionsFor($user),
+            ],
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error'   => fn () => $request->session()->get('error'),
             ],
         ];
     }

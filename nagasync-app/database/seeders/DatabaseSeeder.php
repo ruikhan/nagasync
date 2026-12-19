@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             BarangaySeeder::class,
             DocumentRequirementSeeder::class,
             CityDocumentRequirementsSeeder::class,
+            AssistanceProgramSeeder::class,
         ]);
 
         if (app()->environment('production')) {
@@ -46,11 +47,17 @@ class DatabaseSeeder extends Seeder
         // payments work straight away. Register a new account to try the verification flow.
         $clerk = User::where('email', 'barangay_staff@nagasync.test')->first();
         User::where('email', 'citizen@nagasync.test')->update([
+            'birth_date'           => '1998-05-14',
+            'civil_status'         => 'Single',
+            'address'              => 'Zone 3, Elias Angeles St.',
+            'years_of_residency'   => 12,
+            'household_members'    => 4,
+            'monthly_income'       => 12500.00,
+            'occupation'           => 'Sales Clerk',
+            'valid_id_type'        => 'PhilSys / National ID',
             'resident_verified_at' => now(),
             'resident_verified_by' => $clerk?->id,
         ]);
-
-        $this->call([DemoMarketSeeder::class, DemoBusinessSeeder::class, DemoPaymentsSeeder::class]);
     }
 
     private function account(string $email, string $name, string $role, ?string $office, int $barangayId): void

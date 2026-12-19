@@ -46,7 +46,10 @@ class DocumentRequest extends Model
         'Medical Assistance Referral'         => 'lingkod',
     ];
 
-    public const OFFICES = ['bplo', 'treasurer', 'mayor', 'cswdo', 'lingkod'];
+    public const OFFICES = [
+        'bplo', 'treasurer', 'mayor', 'cswdo', 'lingkod',
+        'zoning', 'health', 'engineering', 'bfp', 'osca', 'pdao', 'budget',
+    ];
 
     // Can be obtained once per resident (RA 11261)
     public const ONCE_ONLY = ['First-Time Jobseeker Certification'];
@@ -108,6 +111,18 @@ class DocumentRequest extends Model
             $doc->office = self::OFFICE_FOR[$doc->document_type] ?? null;
         });
 
+        // Business permits fan out into parallel departmental endorsements immediately on filing
+        static::created(function (self $doc) {
+            if ($doc->isBusinessPermit()) {
+                foreach (BusinessEndorsement::DEPARTMENTS as $dept) {
+                    $doc->endorsements()->firstOrCreate(
+                        ['department' => $dept],
+                        ['status' => 'pending']
+                    );
+                }
+            }
+        });
+
         /**
          * Server-side status gates. They run for every code path that changes status,
          * so no controller, API route or tinker command can skip them.
@@ -121,6 +136,12 @@ class DocumentRequest extends Model
                 if (! $doc->requirementsComplete()) {
                     throw ValidationException::withMessages([
                         'status' => 'All required documents must be verified before approval.',
+                    ]);
+                }
+
+                if (! $doc->endorsementsComplete()) {
+                    throw ValidationException::withMessages([
+                        'status' => 'All departmental endorsements (Zoning, City Health, Engineering, and BFP) must be cleared before approval.',
                     ]);
                 }
 
@@ -147,6 +168,7 @@ class DocumentRequest extends Model
     public function processor() { return $this->belongsTo(User::class, 'processed_by'); }
     public function releaser() { return $this->belongsTo(User::class, 'released_by'); }
     public function attachments() { return $this->hasMany(RequestAttachment::class); }
+    public function endorsements() { return $this->hasMany(BusinessEndorsement::class); }
     public function payment() { return $this->belongsTo(MunicipalPayment::class, 'payment_id'); }
 
     // ---- queue scopes (keep barangay and City Hall staff queues separate) ----
@@ -170,6 +192,25 @@ class DocumentRequest extends Model
     public function isCityLevel(): bool
     {
         return $this->level === self::LEVEL_CITY;
+    }
+
+    public function isBusinessPermit(): bool
+    {
+        return in_array($this->document_type, BusinessEndorsement::DOCUMENT_TYPES, true);
+    }
+
+    public function endorsementsComplete(): bool
+    {
+        if (! $this->isBusinessPermit()) {
+            return true;
+        }
+
+        $cleared = $this->endorsements()
+            ->where('status', 'cleared')
+            ->pluck('department')
+            ->all();
+
+        return count(array_diff(BusinessEndorsement::DEPARTMENTS, $cleared)) === 0;
     }
 
     public function isReleased(): bool

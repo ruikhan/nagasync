@@ -34,6 +34,10 @@ return [
 
 'analytics' => [
     'url' => env('ANALYTICS_URL', 'http://127.0.0.1:8001'),
+    'urls' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('ANALYTICS_URLS', env('ANALYTICS_URL', 'http://127.0.0.1:8001')))
+    ))),
     'key' => env('ANALYTICS_KEY'),
 ],
 

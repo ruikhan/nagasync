@@ -24,7 +24,7 @@ const hint = {
         <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <p class="text-sm text-slate-600">List your business in the local directory. You can add up to {{ limit }}. Every listing is reviewed before it goes live.</p>
-                <Link :href="route('businesses.create')" class="inline-flex h-11 items-center gap-2 rounded-full bg-ns-orange px-5 text-sm font-semibold text-ns-ink shadow-card transition hover:shadow-lg active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet">
+                <Link :href="route('businesses.create')" class="mac-accent-btn inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-royal">
                     <Plus class="h-4 w-4" aria-hidden="true" /> Add a business
                 </Link>
             </div>

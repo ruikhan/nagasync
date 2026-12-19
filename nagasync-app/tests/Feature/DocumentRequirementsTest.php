@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\DocumentRequest;
 use App\Models\DocumentRequirement;
 use App\Models\User;
+use Database\Seeders\CityDocumentRequirementsSeeder;
 use Database\Seeders\DocumentRequirementSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -25,6 +26,7 @@ class DocumentRequirementsTest extends TestCase
         parent::setUp();
         Storage::fake('local');
         $this->seed(DocumentRequirementSeeder::class);
+        $this->seed(CityDocumentRequirementsSeeder::class);
     }
 
     // ===================== Barangay level =====================
@@ -36,7 +38,12 @@ class DocumentRequirementsTest extends TestCase
         $this->actingAs($citizen)
             ->post(route('documents.store'), [
                 'document_type' => 'Barangay Clearance',
-                'purpose'       => 'Employment',
+                'purpose_key'   => 'school',
+                'personal_info' => [
+                    'birth_date'   => '1998-05-14',
+                    'civil_status' => 'Single',
+                    'address'      => 'Zone 3, Naga City',
+                ],
             ])
             ->assertSessionHasErrors();
 
@@ -51,8 +58,11 @@ class DocumentRequirementsTest extends TestCase
             ->post(route('documents.store'), $this->payload($citizen, 'Barangay Clearance'))
             ->assertSessionHasNoErrors();
 
-        $doc = DocumentRequest::firstOrFail();
-        $required = DocumentRequirement::where('document_type', 'Barangay Clearance')->required()->count();
+        $doc = DocumentRequest::where('document_type', 'Barangay Clearance')->firstOrFail();
+        $required = DocumentRequirement::where('document_type', 'Barangay Clearance')
+            ->forPurpose('employment')
+            ->required()
+            ->count();
 
         $this->assertSame($required, $doc->attachments()->count());
         $this->assertSame('pending', $doc->status);
@@ -71,6 +81,7 @@ class DocumentRequirementsTest extends TestCase
     {
         $doc = $this->submittedRequest();
         $doc->attachments()->update(['review_status' => 'verified']);
+        $doc->update(['fee_total' => 100.00, 'fee_computed_at' => now()]);
 
         $doc->update(['status' => 'approved']);
 
@@ -130,8 +141,9 @@ class DocumentRequirementsTest extends TestCase
     {
         $doc = $this->submittedRequest();
         $attachment = $doc->attachments()->first();
+        $otherBarangay = \App\Models\Barangay::firstOrCreate(['name' => 'Other Barangay']);
 
-        $this->actingAs($this->staff($doc->barangay_id + 999))
+        $this->actingAs($this->staff($otherBarangay->id))
             ->post(route('staff.attachments.verify', $attachment))
             ->assertForbidden();
     }
@@ -177,9 +189,9 @@ class DocumentRequirementsTest extends TestCase
         $payload = $this->payload($citizen, 'Business Permit (New)');
 
         $req = DocumentRequirement::where('document_type', 'Business Permit (New)')
-            ->where('satisfied_by_type', 'Business Clearance')->firstOrFail();
+            ->where('satisfied_by_type', 'Community Tax Certificate')->firstOrFail();
         unset($payload['links'][$req->id]);
-        $payload['files'][$req->id] = UploadedFile::fake()->image('paper-clearance.jpg');
+        $payload['files'][$req->id] = UploadedFile::fake()->image('paper-cedula.jpg');
 
         $this->actingAs($citizen)
             ->post(route('documents.store'), $payload)
@@ -292,8 +304,9 @@ class DocumentRequirementsTest extends TestCase
     {
         $files = [];
         $links = [];
+        $purposeKey = $type === 'Barangay Clearance' ? 'employment' : ($type === "Mayor's Clearance" ? 'overseas_work' : null);
 
-        foreach (DocumentRequirement::where('document_type', $type)->required()->get() as $req) {
+        foreach (DocumentRequirement::where('document_type', $type)->forPurpose($purposeKey)->required()->get() as $req) {
             if ($req->isIssuedKind()) {
                 $links[$req->id] = $this->issuedDoc($user, $req->satisfied_by_type)->id;
             } else {
@@ -301,10 +314,29 @@ class DocumentRequirementsTest extends TestCase
             }
         }
 
-        return ['document_type' => $type, 'purpose' => 'Employment', 'files' => $files, 'links' => $links];
+        return [
+            'document_type' => $type,
+            'purpose_key'   => $purposeKey,
+            'purpose'       => 'Employment',
+            'personal_info' => [
+                'birth_date'         => '1998-05-14',
+                'civil_status'       => 'Single',
+                'address'            => 'Zone 3, Naga City',
+                'years_of_residency' => 6,
+                'household_members'  => 4,
+                'monthly_income'     => 12000,
+                'occupation'         => 'Clerk',
+                'business_name'      => 'Naga Bakery',
+                'business_address'   => '123 Elias Angeles St.',
+                'business_nature'    => 'Food Retail',
+                'patient_name'       => 'Juan Dela Cruz',
+            ],
+            'files' => $files,
+            'links' => $links,
+        ];
     }
 
-    /** An already-approved document of $type owned by $user (what a resident would link). */
+    /** An already-released document of $type owned by $user (what a resident would link). */
     private function issuedDoc(User $user, string $type, $issuedAt = null): DocumentRequest
     {
         return DocumentRequest::create([
@@ -313,8 +345,9 @@ class DocumentRequirementsTest extends TestCase
             'document_type'   => $type,
             'purpose'         => 'Test',
             'tracking_number' => DocumentRequest::generateTrackingNumber(),
-            'status'          => 'approved',
+            'status'          => 'released',
             'issued_at'       => $issuedAt ?? now(),
+            'released_at'     => $issuedAt ?? now(),
         ]);
     }
 
@@ -329,7 +362,13 @@ class DocumentRequirementsTest extends TestCase
     /** Adapt to your User factory: needs a barangay_id and the citizen role. */
     private function citizen(): User
     {
-        return User::factory()->create(['barangay_id' => 1 /* , 'role' => 'citizen' */]);
+        $barangay = \App\Models\Barangay::firstOrCreate(['name' => 'Abella']);
+
+        return User::factory()->create([
+            'barangay_id'          => $barangay->id,
+            'role'                 => 'citizen',
+            'resident_verified_at' => now(),
+        ]);
     }
 
     /** Barangay staff belonging to $barangayId. */

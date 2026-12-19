@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Staff;
 use App\Http\Controllers\Controller;
 use App\Models\Business;
 use App\Notifications\BusinessReviewed;
+use App\Services\DepartmentAccess;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -14,7 +15,7 @@ class BusinessReviewController extends Controller
     public function index(Request $request)
     {
         $actor = $request->user();
-        abort_unless($actor->role === 'admin' || $actor->barangay_id, 403);
+        abort_unless($actor->role === 'admin' || ($actor->barangay_id && DepartmentAccess::cityAllowed($actor, 'businesses')), 403);
 
         $status = in_array($request->query('status'), array_keys(Business::TRANSITIONS), true)
             ? $request->query('status') : 'pending';
@@ -44,7 +45,7 @@ class BusinessReviewController extends Controller
 
         abort_unless(
             $actor->role === 'admin'
-                || ($actor->barangay_id && (int) $actor->barangay_id === (int) $business->barangay_id),
+                || ($actor->barangay_id && (int) $actor->barangay_id === (int) $business->barangay_id && DepartmentAccess::cityAllowed($actor, 'businesses')),
             403
         );
 

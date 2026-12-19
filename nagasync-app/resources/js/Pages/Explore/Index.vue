@@ -3,7 +3,7 @@ import BusinessCard from '@/Components/BusinessCard.vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 import { CATEGORY, TAG_LABEL } from '@/categories';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { Search } from 'lucide-vue-next';
+import { MapPin, Search, Sparkles, Store, X } from 'lucide-vue-next';
 import { computed, reactive } from 'vue';
 
 const props = defineProps({
@@ -25,33 +25,41 @@ function apply(patch = {}) {
 const clear = () => apply({ q: '', category: '', tag: '', barangay: '' });
 
 const chip = (active) => [
-    'inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet',
-    active ? 'bg-ns-ink text-white' : 'bg-white text-ns-ink shadow-card hover:shadow-md',
+    'inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-royal',
+    active ? 'mac-accent-btn shadow-md' : 'border border-white/80 bg-white/80 text-ns-ink shadow-sm backdrop-blur-md hover:bg-white',
 ];
-const select = 'h-11 rounded-full border-0 bg-white px-4 text-sm shadow-card focus:ring-2 focus:ring-ns-violet';
+const select = 'h-10 rounded-xl border border-ns-mist bg-white px-3.5 text-sm font-medium text-ns-ink shadow-sm focus:border-ns-violet focus:ring-2 focus:ring-ns-violet/25';
 </script>
 
 <template>
     <Head title="Explore local businesses" />
 
     <PublicLayout>
-        <section class="relative mt-2 overflow-hidden rounded-2xl bg-ns-navy p-6 text-white shadow-card sm:p-10">
-            <div class="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full border-[18px] border-white/5" aria-hidden="true"></div>
-            <div class="relative max-w-xl">
-                <h1 class="text-3xl font-extrabold sm:text-4xl">Discover local favourites</h1>
-                <p class="mt-2 text-base font-medium text-white/80">Cafés, shops, services and places to stay, from local businesses near you.</p>
-                <form class="mt-5 flex flex-col gap-2 sm:flex-row" role="search" @submit.prevent="apply()">
+        <section class="ns-hero-spectrum ns-enter relative mt-2 overflow-hidden rounded-[1.85rem] p-6 text-white sm:p-10">
+            <div class="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full border-[22px] border-white/10" aria-hidden="true"></div>
+            <div class="relative max-w-2xl">
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-white/95 backdrop-blur-md">
+                    <MapPin class="h-3.5 w-3.5 text-white" aria-hidden="true" /> Naga City Local Directory
+                </span>
+                <h1 class="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Discover local favourites</h1>
+                <p class="mt-2 text-sm font-medium text-white/85 sm:text-base">Cafés, neighborhood shops, skilled services, and places to stay across Naga.</p>
+                <form class="mt-5 flex flex-col gap-2.5 sm:flex-row" role="search" @submit.prevent="apply()">
                     <label for="explore-q" class="sr-only">Search businesses</label>
                     <div class="relative flex-1">
                         <Search class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-                        <input id="explore-q" v-model="state.q" type="search" maxlength="80" placeholder="Search by name or what they offer"
-                               class="h-12 w-full rounded-xl border-0 bg-white pl-11 pr-4 text-sm text-ns-ink shadow-card focus:ring-2 focus:ring-ns-orange" />
+                        <input id="explore-q" v-model="state.q" type="search" maxlength="80" placeholder="Search by shop name, food, or service…"
+                               class="h-12 w-full rounded-2xl border-0 bg-white/95 pl-11 pr-10 text-sm text-ns-ink shadow-card backdrop-blur-md placeholder:text-slate-400 focus:ring-2 focus:ring-white" />
+                        <button v-if="state.q" type="button" aria-label="Clear search" @click="apply({ q: '' })"
+                                class="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                            <X class="h-4 w-4" aria-hidden="true" />
+                        </button>
                     </div>
-                    <button class="h-12 rounded-xl bg-ns-orange px-6 text-sm font-bold text-ns-ink transition hover:brightness-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">Search</button>
+                    <button class="h-12 rounded-2xl bg-white px-6 text-sm font-extrabold text-ns-ink shadow-md transition hover:-translate-y-0.5 hover:shadow-lg active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">Search</button>
                 </form>
             </div>
         </section>
 
+        <!-- Category chips -->
         <div class="scrollbar-none -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Categories">
             <button type="button" :class="chip(!state.category)" :aria-pressed="!state.category" @click="apply({ category: '' })">All</button>
             <button v-for="c in categories" :key="c" type="button" :class="chip(state.category === c)" :aria-pressed="state.category === c"
@@ -60,6 +68,7 @@ const select = 'h-11 rounded-full border-0 bg-white px-4 text-sm shadow-card foc
             </button>
         </div>
 
+        <!-- Secondary filters -->
         <div class="mt-3 flex flex-wrap items-center gap-2">
             <label class="sr-only" for="f-barangay">Barangay</label>
             <select id="f-barangay" :class="select" :value="state.barangay" @change="apply({ barangay: $event.target.value })">
@@ -71,33 +80,53 @@ const select = 'h-11 rounded-full border-0 bg-white px-4 text-sm shadow-card foc
                 <option value="">Any feature</option>
                 <option v-for="t in tags" :key="t" :value="t">{{ TAG_LABEL[t] }}</option>
             </select>
-            <button v-if="hasFilters" type="button" class="h-11 rounded-full px-4 text-sm font-semibold text-ns-violet underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet" @click="clear">Clear filters</button>
+            <button v-if="hasFilters" type="button"
+                    class="inline-flex h-10 items-center gap-1 rounded-xl border border-ns-mist bg-white px-3.5 text-xs font-bold text-ns-violet transition hover:bg-ns-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet"
+                    @click="clear">
+                <X class="h-3.5 w-3.5" aria-hidden="true" /> Clear filters
+            </button>
         </div>
 
+        <!-- Featured strip -->
         <section v-if="featured.length" class="mt-8" aria-label="Featured">
-            <h2 class="mb-3 text-lg font-bold">Featured</h2>
+            <div class="mb-3 flex items-center gap-2">
+                <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-ns-orange/20 text-orange-700">
+                    <Sparkles class="h-4 w-4" aria-hidden="true" />
+                </span>
+                <h2 class="text-lg font-extrabold tracking-tight text-ns-ink">Featured picks</h2>
+            </div>
             <div class="scrollbar-none -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto overscroll-x-contain px-4 pb-3 [-webkit-overflow-scrolling:touch] sm:mx-0 sm:px-0">
                 <div v-for="b in featured" :key="b.slug" class="w-72 shrink-0 snap-start"><BusinessCard :business="b" /></div>
             </div>
         </section>
 
+        <!-- Directory grid -->
         <section class="mt-8" aria-label="Results">
-            <h2 class="mb-3 text-lg font-bold">{{ hasFilters ? 'Results' : 'All businesses' }}
-                <span class="text-sm font-medium text-slate-500">· {{ businesses.total }}</span></h2>
+            <div class="mb-3 flex items-baseline justify-between">
+                <h2 class="text-lg font-extrabold tracking-tight text-ns-ink">
+                    {{ hasFilters ? 'Matching businesses' : 'All local businesses' }}
+                    <span class="ml-1 text-sm font-semibold text-slate-500">· {{ businesses.total }}</span>
+                </h2>
+            </div>
 
             <div v-if="businesses.data.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <BusinessCard v-for="b in businesses.data" :key="b.slug" :business="b" />
             </div>
-            <div v-else class="rounded-2xl border border-ns-mist bg-white p-10 text-center shadow-card">
-                <p class="font-semibold">Nothing matches yet.</p>
-                <p class="mt-1 text-sm text-slate-500">Try a different word or clear the filters.</p>
+            <div v-else class="rounded-3xl border border-ns-mist bg-white p-10 text-center shadow-card">
+                <Store class="mx-auto h-9 w-9 text-slate-300" aria-hidden="true" />
+                <p class="mt-3 font-bold text-ns-ink">Nothing matches those filters yet.</p>
+                <p class="mt-1 text-sm text-slate-500">Try a different search keyword or reset your filters.</p>
+                <button v-if="hasFilters" type="button" @click="clear"
+                        class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-ns-navy px-4 py-2 text-sm font-bold text-white transition hover:opacity-95">
+                    Reset all filters
+                </button>
             </div>
 
             <div v-if="businesses.last_page > 1" class="mt-6 flex items-center justify-between text-sm">
                 <span class="text-slate-500">Page {{ businesses.current_page }} of {{ businesses.last_page }}</span>
-                <div class="space-x-2">
-                    <Link v-if="businesses.prev_page_url" :href="businesses.prev_page_url" preserve-scroll class="inline-flex h-11 items-center rounded-full bg-white px-5 font-semibold shadow-card">Previous</Link>
-                    <Link v-if="businesses.next_page_url" :href="businesses.next_page_url" preserve-scroll class="inline-flex h-11 items-center rounded-full bg-white px-5 font-semibold shadow-card">Next</Link>
+                <div class="flex gap-2">
+                    <Link v-if="businesses.prev_page_url" :href="businesses.prev_page_url" preserve-scroll class="inline-flex h-10 items-center rounded-xl border border-ns-mist bg-white px-4 font-semibold shadow-sm hover:bg-ns-mist">Previous</Link>
+                    <Link v-if="businesses.next_page_url" :href="businesses.next_page_url" preserve-scroll class="inline-flex h-10 items-center rounded-xl border border-ns-mist bg-white px-4 font-semibold shadow-sm hover:bg-ns-mist">Next</Link>
                 </div>
             </div>
         </section>

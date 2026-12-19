@@ -8,7 +8,10 @@ import { useForm } from '@inertiajs/vue3';
 import { Calculator } from 'lucide-vue-next';
 import { computed } from 'vue';
 
-const props = defineProps({ doc: { type: Object, required: true } });
+const props = defineProps({
+    doc: { type: Object, required: true },
+    canManage: { type: Boolean, default: true },
+});
 
 // Every other type has its fee frozen at submission: staff only enter what the resident declares
 const NEEDS_DECLARED = ['Business Permit (New)', 'Business Permit (Renewal)', 'Community Tax Certificate'];
@@ -17,7 +20,7 @@ const needsDeclared = computed(() => NEEDS_DECLARED.includes(props.doc.document_
 const acceptsClearance = computed(() => ACCEPTS_CLEARANCE.includes(props.doc.document_type));
 
 const form = useForm({
-    declared_amount: props.doc.fee_breakdown?.inputs?.declared_amount ?? '',
+    declared_amount: props.doc.fee_breakdown?.inputs?.declared_amount ?? props.doc.personal_info?.declared_capital ?? '',
     barangay_clearance_fee: props.doc.fee_breakdown?.inputs?.barangay_clearance_fee || '',
     adjustment: '',
     adjustment_reason: '',
@@ -66,7 +69,7 @@ const field = 'mt-1 w-full rounded-xl border-ns-mist text-sm focus:border-ns-vio
             This fee was set from the schedule when the request was submitted.<template v-if="editable"> Use an adjustment below only with a reason.</template>
         </p>
 
-        <form v-if="editable" class="mt-4 space-y-4" @submit.prevent="submit">
+        <form v-if="editable && canManage" class="mt-4 space-y-4" @submit.prevent="submit">
             <div v-if="needsDeclared">
                 <label for="fee-declared" class="text-sm font-semibold text-ns-ink">{{ basisLabel }}</label>
                 <input id="fee-declared" v-model="form.declared_amount" type="number" min="0" step="0.01" inputmode="decimal" :class="field" />

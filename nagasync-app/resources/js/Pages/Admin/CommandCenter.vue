@@ -12,7 +12,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { pesoWhole } from '@/utils/money';
 import { useLiveData } from '@/utils/useLiveData';
 import { Head, Link } from '@inertiajs/vue3';
-import { Activity, AlertTriangle, ArrowRight, CheckCircle2, ChevronRight, FileText, Siren, Store, Wallet } from 'lucide-vue-next';
+import { Activity, AlertTriangle, ArrowRight, CheckCircle2, ChevronRight, FileText, ShieldCheck, Siren, Store, Users, Wallet } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 const props = defineProps({
@@ -105,31 +105,54 @@ const detail = computed(() => {
         <template #header>Mission Control</template>
 
         <div class="mx-auto max-w-7xl space-y-6">
+            <!-- Governance quick shortcuts -->
+            <div class="cc-card ns-enter flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Governance &amp; Authorization</span>
+                <div class="flex flex-wrap gap-2">
+                    <Link :href="route('admin.access.index')"
+                          class="cc-btn cc-btn-primary">
+                        <ShieldCheck class="h-3.5 w-3.5" aria-hidden="true" /> Department Access Control
+                    </Link>
+                    <Link :href="route('treasury.budget')"
+                          class="cc-btn cc-btn-ghost">
+                        <Wallet class="h-3.5 w-3.5 text-[#dd6161]" aria-hidden="true" /> Municipal Budget &amp; Expenses
+                    </Link>
+                    <Link :href="route('admin.users.index')"
+                          class="cc-btn cc-btn-ghost">
+                        <Users class="h-3.5 w-3.5 text-[#4a59d0]" aria-hidden="true" /> Staff &amp; Accounts
+                    </Link>
+                </div>
+            </div>
+
             <!-- What needs attention -->
             <section aria-label="Needs attention">
-                <div v-if="attention.length" class="rounded-3xl bg-[#F1E8F6] p-5">
-                    <h2 class="flex items-center gap-2 text-lg font-extrabold text-ns-ink">
-                        <AlertTriangle class="h-5 w-5" aria-hidden="true" /> Needs your attention
+                <div v-if="attention.length" class="cc-card p-5">
+                    <h2 class="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-200">
+                        <AlertTriangle class="h-4 w-4 text-amber-400" aria-hidden="true" /> Needs your attention
                     </h2>
-                    <ul class="mt-4 grid gap-3 md:grid-cols-2">
+                    <ul class="mt-3.5 grid gap-3 md:grid-cols-2">
                         <li v-for="i in attention" :key="i.key">
                             <button type="button" :aria-pressed="selectedKey === i.key" @click="selectedKey = i.key"
-                                    :class="['flex w-full items-center justify-between gap-3 rounded-2xl bg-white p-4 text-left ring-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet motion-reduce:transition-none',
-                                             selectedKey === i.key ? 'ring-2 ring-ns-violet' : i.urgent ? 'ring-red-300 hover:ring-red-400' : 'ring-black/5 hover:ring-ns-violet/40']">
+                                    :class="['flex w-full items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 motion-reduce:transition-none',
+                                             selectedKey === i.key
+                                                 ? 'border-indigo-400/50 bg-indigo-500/15'
+                                                 : i.urgent
+                                                     ? 'border-red-400/30 bg-red-500/[0.08] hover:border-red-400/50 hover:bg-red-500/[0.12]'
+                                                     : 'border-white/[0.07] bg-white/[0.03] hover:border-white/15 hover:bg-white/[0.06]']">
                                 <span class="flex items-center gap-3">
-                                    <span :class="['flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', i.urgent ? 'bg-red-100 text-red-600' : 'bg-[#F1E8F6] text-ns-ink']">
-                                        <component :is="i.icon" class="h-5 w-5" aria-hidden="true" />
+                                    <span :class="['flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', i.urgent ? 'bg-red-500/20 text-red-300' : 'bg-indigo-500/15 text-indigo-300']">
+                                        <component :is="i.icon" class="h-4 w-4" aria-hidden="true" />
                                     </span>
-                                    <span class="text-sm font-semibold text-ns-ink">{{ i.text }}</span>
+                                    <span class="text-sm font-semibold text-slate-100">{{ i.text }}</span>
                                 </span>
-                                <ChevronRight class="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                                <ChevronRight class="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
                             </button>
                         </li>
                     </ul>
                 </div>
-                <div v-else class="flex items-center gap-3 rounded-3xl bg-emerald-50 p-5 text-emerald-800 ring-1 ring-emerald-200">
-                    <CheckCircle2 class="h-6 w-6 shrink-0" aria-hidden="true" />
-                    <p class="font-bold">All clear. Nothing needs your attention right now.</p>
+                <div v-else class="flex items-center gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-4 text-emerald-300">
+                    <CheckCircle2 class="h-5 w-5 shrink-0" aria-hidden="true" />
+                    <p class="text-sm font-semibold">All clear. Nothing needs your attention right now.</p>
                 </div>
             </section>
 
@@ -139,60 +162,60 @@ const detail = computed(() => {
             </section>
 
             <!-- Document pipeline -->
-            <section aria-label="Document requests" class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-                <div class="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 class="font-bold text-ns-ink">Document requests</h2>
-                    <p class="text-xs text-slate-500">{{ total }} in total</p>
+            <section aria-label="Document requests" class="cc-card p-5">
+                <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/[0.07] pb-3.5">
+                    <h2 class="text-sm font-bold text-slate-100">Document requests</h2>
+                    <p class="text-xs text-slate-400 tabular-nums">{{ total }} in total</p>
                 </div>
                 <ul class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                    <li v-for="s in STATUS_ORDER" :key="s" class="rounded-2xl bg-ns-canvas p-4">
+                    <li v-for="s in STATUS_ORDER" :key="s" class="rounded-xl border border-white/[0.06] bg-white/[0.03] p-4">
                         <StatusBadge :status="s" />
-                        <p class="mt-2 text-3xl font-extrabold tabular-nums text-ns-ink">{{ statuses[s] ?? 0 }}</p>
+                        <p class="mt-2.5 text-3xl font-extrabold tabular-nums text-slate-100">{{ statuses[s] ?? 0 }}</p>
                     </li>
                 </ul>
             </section>
 
             <!-- Charts -->
             <section class="grid gap-6 lg:grid-cols-2">
-                <div class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-                    <h2 class="font-bold text-ns-ink">Requests, last 14 days</h2>
-                    <p class="mb-4 text-xs text-slate-500">Number of document requests received each day.</p>
-                    <div v-if="trend.length" class="flex h-40 items-end gap-1">
+                <div class="cc-card p-5">
+                    <h2 class="text-sm font-bold text-slate-100">Requests, last 14 days</h2>
+                    <p class="mb-4 mt-0.5 text-xs text-slate-400">Number of document requests received each day.</p>
+                    <div v-if="trend.length" class="flex h-40 items-end gap-1.5">
                         <div v-for="t in trend" :key="t.day" :title="`${t.day}: ${t.total}`" class="flex h-full flex-1 flex-col items-center justify-end">
-                            <span class="mb-1 text-[10px] tabular-nums text-slate-500">{{ t.total || '' }}</span>
-                            <div class="w-full rounded-t bg-ns-violet"
+                            <span class="mb-1 text-[10px] tabular-nums text-slate-400">{{ t.total || '' }}</span>
+                            <div class="w-full rounded-t bg-gradient-to-t from-indigo-600 to-indigo-400 transition-opacity hover:opacity-90"
                                  :style="{ height: (t.total / maxTrend) * 80 + '%', minHeight: t.total ? '4px' : '1px' }"></div>
                         </div>
                     </div>
-                    <p v-else class="text-sm text-slate-500">No data yet.</p>
-                    <div v-if="trend.length" class="mt-1 flex justify-between text-[10px] text-slate-400">
+                    <p v-else class="text-sm text-slate-400">No data yet.</p>
+                    <div v-if="trend.length" class="mt-2 flex justify-between text-[10px] text-slate-500">
                         <span>{{ trend[0].day }}</span><span>{{ trend[trend.length - 1].day }}</span>
                     </div>
                 </div>
 
-                <div class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-                    <h2 class="font-bold text-ns-ink">Top barangays by requests</h2>
-                    <p class="mb-4 text-xs text-slate-500">Where most document requests come from.</p>
-                    <div v-for="b in byBarangay" :key="b.name" class="mb-3">
-                        <div class="flex justify-between text-sm"><span class="font-medium">{{ b.name }}</span><span class="font-semibold tabular-nums">{{ b.total }}</span></div>
-                        <div class="mt-1 h-2.5 rounded-full bg-ns-mist">
-                            <div class="h-2.5 rounded-full bg-[#5BC4C9]" :style="{ width: (b.total / maxBgy) * 100 + '%' }"></div>
+                <div class="cc-card p-5">
+                    <h2 class="text-sm font-bold text-slate-100">Top barangays by requests</h2>
+                    <p class="mb-4 mt-0.5 text-xs text-slate-400">Where most document requests come from.</p>
+                    <div v-for="b in byBarangay" :key="b.name" class="mb-3 last:mb-0">
+                        <div class="flex justify-between text-sm"><span class="font-medium text-slate-200">{{ b.name }}</span><span class="font-semibold tabular-nums text-slate-100">{{ b.total }}</span></div>
+                        <div class="mt-1.5 h-2 rounded-full bg-white/[0.06]">
+                            <div class="h-2 rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400" :style="{ width: (b.total / maxBgy) * 100 + '%' }"></div>
                         </div>
                     </div>
-                    <p v-if="!byBarangay.length" class="text-sm text-slate-500">No data yet.</p>
+                    <p v-if="!byBarangay.length" class="text-sm text-slate-400">No data yet.</p>
                 </div>
             </section>
 
             <!-- Activity feed -->
-            <section class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-                <h2 class="mb-3 flex items-center gap-2 font-bold text-ns-ink"><Activity class="h-4 w-4" aria-hidden="true" /> Recent activity</h2>
-                <ul class="divide-y text-sm">
+            <section class="cc-card p-5">
+                <h2 class="mb-3 flex items-center gap-2 text-sm font-bold text-slate-100"><Activity class="h-4 w-4 text-indigo-300" aria-hidden="true" /> Recent activity</h2>
+                <ul class="divide-y divide-white/[0.06] text-sm">
                     <li v-for="a in activity" :key="a.id" class="flex flex-wrap justify-between gap-x-4 py-2.5">
-                        <span><span class="font-semibold capitalize">{{ a.action }}</span> {{ a.what }} <span class="text-slate-500">by {{ a.by }}</span></span>
-                        <span class="text-slate-400">{{ a.at }}</span>
+                        <span class="text-slate-200"><span class="font-semibold capitalize text-white">{{ a.action }}</span> {{ a.what }} <span class="text-slate-400">by {{ a.by }}</span></span>
+                        <span class="text-xs text-slate-500">{{ a.at }}</span>
                     </li>
                 </ul>
-                <p v-if="!activity.length" class="text-sm text-slate-500">No activity yet.</p>
+                <p v-if="!activity.length" class="text-sm text-slate-400">No activity yet.</p>
             </section>
         </div>
 

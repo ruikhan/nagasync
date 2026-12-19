@@ -84,8 +84,8 @@ const closedTone = { resolved: 'bg-emerald-100 text-emerald-800', false_alarm: '
             </div>
 
             <!-- How it works -->
-            <p class="flex items-start gap-2 rounded-2xl bg-[#F1E8F6] p-4 text-sm text-[#3D2470]">
-                <ShieldAlert class="mt-0.5 h-4 w-4 shrink-0" />
+            <p class="mac-window flex items-start gap-2.5 rounded-2xl p-4 text-sm text-ns-ink">
+                <ShieldAlert class="mt-0.5 h-4 w-4 shrink-0 text-[#dd6161]" />
                 <span>New alerts are <strong>Active</strong>. Tap <strong>Dispatch</strong> when responders are on the way, then <strong>Resolve</strong> when it is handled, or <strong>False alarm</strong> if there was no emergency. This page refreshes by itself every few seconds.</span>
             </p>
 
@@ -104,7 +104,7 @@ const closedTone = { resolved: 'bg-emerald-100 text-emerald-800', false_alarm: '
                     </div>
 
                     <div class="p-5">
-                        <p class="text-xl font-extrabold capitalize text-[#1B1340]">{{ a.type }}</p>
+                        <p class="text-xl font-extrabold capitalize text-ns-ink">{{ a.type }}</p>
                         <p class="text-sm font-semibold text-gray-700">{{ a.citizen }} · {{ a.barangay ?? 'No barangay' }}</p>
 
                         <p v-if="a.note" class="mt-3 rounded-xl bg-gray-50 p-3 text-sm text-gray-800"><strong>Note:</strong> {{ a.note }}</p>
@@ -112,7 +112,7 @@ const closedTone = { resolved: 'bg-emerald-100 text-emerald-800', false_alarm: '
                         <!-- Contact + location, big and easy to tap -->
                         <div class="mt-4 flex flex-wrap gap-3">
                             <a v-if="a.phone" :href="'tel:' + a.phone"
-                               class="inline-flex items-center gap-2 rounded-2xl bg-[#3D2470] px-5 py-3 text-base font-bold text-white shadow transition hover:bg-[#2E1B58]">
+                               class="mac-accent-btn inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-base font-bold">
                                 <Phone class="h-5 w-5" /> Call {{ a.phone }}
                             </a>
                             <span v-else class="inline-flex items-center gap-2 rounded-2xl bg-gray-100 px-5 py-3 text-sm font-semibold text-gray-600">
@@ -120,7 +120,7 @@ const closedTone = { resolved: 'bg-emerald-100 text-emerald-800', false_alarm: '
                             </span>
 
                             <a v-if="a.lat !== null" :href="mapUrl(a)" target="_blank" rel="noopener"
-                               class="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-base font-bold text-[#3D2470] ring-1 ring-[#3D2470]/30 transition hover:bg-[#F1E8F6]">
+                               class="inline-flex items-center gap-2 rounded-2xl bg-white/90 px-5 py-3 text-base font-bold text-ns-navy ring-1 ring-ns-violet/30 transition hover:bg-ns-violet/10">
                                 <MapPin class="h-5 w-5" /> Open map
                                 <span class="text-xs font-medium text-gray-500">(±{{ a.accuracy ?? '?' }} m)</span>
                             </a>
@@ -155,8 +155,8 @@ const closedTone = { resolved: 'bg-emerald-100 text-emerald-800', false_alarm: '
 
             <!-- Recently closed -->
             <section>
-                <h3 class="mb-3 text-lg font-extrabold text-[#3D2470]">Recently closed</h3>
-                <ul v-if="recent.length" class="divide-y rounded-3xl bg-white text-sm shadow-sm ring-1 ring-black/5">
+                <h3 class="mb-3 text-lg font-extrabold text-ns-navy">Recently closed</h3>
+                <ul v-if="recent.length" class="mac-window divide-y rounded-3xl text-sm">
                     <li v-for="a in recent" :key="a.id" class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                         <span class="capitalize"><span class="font-semibold">{{ a.type }}</span> · {{ a.citizen }} · {{ a.barangay }}</span>
                         <span class="flex items-center gap-2 text-gray-500">
@@ -170,12 +170,12 @@ const closedTone = { resolved: 'bg-emerald-100 text-emerald-800', false_alarm: '
         </div>
 
         <!-- Confirm closing an alert -->
-        <div v-if="dialog" class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" @keydown.esc="dialog = null">
-            <div role="dialog" aria-modal="true" class="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">
-                <h3 class="text-lg font-extrabold text-[#3D2470]">
+        <div v-if="dialog" class="fixed inset-0 z-50 flex items-end justify-center bg-[#0e1026]/55 p-4 backdrop-blur-md sm:items-center" @keydown.esc="dialog = null">
+            <div role="dialog" aria-modal="true" class="mac-window w-full max-w-md rounded-3xl p-6 shadow-mac-sheet">
+                <h3 class="text-lg font-extrabold text-ns-navy">
                     {{ dialog.status === 'resolved' ? 'Mark this alert as resolved?' : 'Mark this alert as a false alarm?' }}
                 </h3>
-                <p class="mt-1 text-sm font-semibold capitalize text-[#1B1340]">{{ dialog.alert.type }} · {{ dialog.alert.citizen }}</p>
+                <p class="mt-1 text-sm font-semibold capitalize text-ns-ink">{{ dialog.alert.type }} · {{ dialog.alert.citizen }}</p>
                 <p class="mt-2 text-sm text-gray-600">
                     {{ dialog.status === 'resolved'
                         ? 'The alert will move to "Recently closed".'

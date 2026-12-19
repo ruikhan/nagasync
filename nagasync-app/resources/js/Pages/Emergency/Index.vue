@@ -79,47 +79,47 @@ const badge = {
 <template>
     <Head title="Emergency" />
     <AuthenticatedLayout>
-        <template #header><h2 class="text-xl font-semibold text-gray-800">Emergency Alert</h2></template>
+        <template #header><h2 class="text-xl font-extrabold tracking-tight text-white">Emergency Alert</h2></template>
 
-        <div class="mx-auto max-w-xl space-y-6 p-6">
-            <div class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        <div class="ns-enter mx-auto max-w-xl space-y-5 p-4 sm:p-6">
+            <div class="mac-window rounded-2xl border border-amber-200/90 bg-amber-50/90 p-3.5 text-sm text-amber-950">
                 In a life-threatening emergency, also call <strong>911</strong> or your local emergency hotline.
                 This alert goes to your local responders and shares your location with them.
             </div>
 
-            <div class="space-y-4 rounded-lg bg-white p-6 text-center shadow">
+            <div class="mac-window space-y-5 rounded-[1.75rem] p-6 text-center">
                 <div class="flex flex-wrap justify-center gap-2">
                     <button v-for="t in types" :key="t" type="button" @click="form.alert_type = t"
-                            :class="form.alert_type === t ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-700'"
-                            class="rounded-full px-3 py-1 text-sm capitalize">{{ t }}</button>
+                            :class="form.alert_type === t ? 'bg-ns-navy text-white shadow-sm' : 'bg-white/80 text-slate-700 ring-1 ring-slate-200/80 hover:bg-slate-50'"
+                            class="rounded-full px-3.5 py-1.5 text-xs font-bold capitalize transition">{{ t }}</button>
                 </div>
 
                 <button type="button"
                         @pointerdown.prevent="startHold" @pointerup="cancelHold"
                         @pointerleave="cancelHold" @pointercancel="cancelHold"
                         :disabled="busy || form.processing"
-                        class="relative mx-auto flex h-44 w-44 select-none items-center justify-center overflow-hidden rounded-full bg-red-600 text-lg font-bold text-white shadow-lg disabled:opacity-60">
-                    <span class="absolute bottom-0 left-0 w-full bg-red-900/60" :style="{ height: progress + '%' }"></span>
-                    <span class="relative">{{ busy ? 'SENDING...' : 'HOLD TO SEND ALERT' }}</span>
+                        class="relative mx-auto flex h-44 w-44 select-none items-center justify-center overflow-hidden rounded-full bg-[linear-gradient(135deg,#dd6161_0%,#b91c1c_100%)] text-base font-extrabold tracking-wide text-white shadow-[0_18px_40px_-10px_rgba(221,97,97,0.65)] ring-4 ring-rose-500/20 transition active:scale-95 disabled:opacity-60">
+                    <span class="absolute bottom-0 left-0 w-full bg-rose-950/60" :style="{ height: progress + '%' }"></span>
+                    <span class="relative px-3">{{ busy ? 'SENDING...' : 'HOLD TO SEND ALERT' }}</span>
                 </button>
 
                 <input v-model="form.note" maxlength="255" placeholder="Optional note (e.g. landmark, what happened)"
-                       class="w-full rounded border-gray-300 text-sm" />
-                <p v-if="geoMessage" class="text-sm text-gray-600">{{ geoMessage }}</p>
-                <p v-if="form.recentlySuccessful" class="text-sm font-semibold text-green-700">
+                       class="w-full rounded-xl border-slate-200/90 bg-white/85 text-sm text-ns-ink shadow-sm focus:border-ns-violet focus:ring-ns-violet" />
+                <p v-if="geoMessage" class="text-xs font-medium text-slate-600">{{ geoMessage }}</p>
+                <p v-if="form.recentlySuccessful" class="text-sm font-semibold text-emerald-700">
                     Alert sent. Stay where you are if it is safe.
                 </p>
-                <p v-if="form.errors.alert_type || form.errors.note" class="text-sm text-red-600">
+                <p v-if="form.errors.alert_type || form.errors.note" class="text-sm font-medium text-red-600">
                     {{ form.errors.alert_type || form.errors.note }}
                 </p>
             </div>
 
-            <div v-for="a in alerts" :key="a.id" class="flex items-center justify-between rounded-lg bg-white p-4 shadow">
+            <div v-for="a in alerts" :key="a.id" class="mac-window flex items-center justify-between rounded-2xl p-4">
                 <div>
-                    <p class="font-semibold capitalize">{{ a.type }}</p>
-                    <p class="text-xs text-gray-500">{{ a.at }} · {{ a.located ? 'location shared' : 'no location' }}</p>
+                    <p class="font-bold capitalize text-ns-ink">{{ a.type }}</p>
+                    <p class="text-xs text-slate-500">{{ a.at }} · {{ a.located ? 'location shared' : 'no location' }}</p>
                 </div>
-                <span :class="badge[a.status]" class="rounded px-2 py-0.5 text-xs font-medium capitalize">{{ a.status.replace('_', ' ') }}</span>
+                <span :class="badge[a.status]" class="rounded-full px-3 py-1 text-xs font-bold capitalize">{{ a.status.replace('_', ' ') }}</span>
             </div>
         </div>
     </AuthenticatedLayout>

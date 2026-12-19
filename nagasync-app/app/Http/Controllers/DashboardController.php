@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Barangay;
 use App\Models\DocumentRequest;
 use App\Models\EmergencyAlert;
 use App\Models\MunicipalPayment;
@@ -9,6 +10,7 @@ use App\Models\Poll;
 use App\Models\PollParticipation;
 use App\Models\User;
 use App\Services\Analytics\MarketAnalytics;
+use App\Services\DocumentProfileResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -37,14 +39,14 @@ class DashboardController extends Controller
         $docs = $scope(DocumentRequest::query());
         $docs = in_array($role, ReviewAccess::ROLES, true) ? ReviewAccess::scopeQueue($user, $docs) : $docs;
 
-        // City Hall clerks work from the Counter (what is waiting, find a request, release it)
+        // City Hall clerks get their own operational desk inside the command frame
         if ($role === 'city_staff') {
-            return redirect()->route('staff.index');
+            return $this->cityHome($request, $docs);
         }
 
         // Barangay staff get their own desk inside the command frame
         if ($role === 'barangay_staff') {
-            return $this->barangayHome($request, $docs);
+            return $this->barangayHome($request, $docs, app(DocumentProfileResolver::class));
         }
 
         $openStatuses = ['pending', 'processing', 'needs_resubmission'];
@@ -176,6 +178,12 @@ class DashboardController extends Controller
                 ['label' => 'SMS', 'ok' => $safe(config('nagasync.sms.driver'), 'log'), 'detail' => config('nagasync.sms.driver') . ' driver'],
                 ['label' => 'Payments', 'ok' => $safe(config('nagasync.payments.gateway'), 'sandbox'), 'detail' => config('nagasync.payments.gateway') . ' gateway'],
             ];
+
+            $props['adminUserForm'] = [
+                'roles'     => User::ROLES,
+                'offices'   => DocumentRequest::OFFICES,
+                'barangays' => Barangay::orderBy('name')->get(['id', 'name']),
+            ];
         }
 
         return Inertia::render('Dashboard', $props);
@@ -185,7 +193,7 @@ class DashboardController extends Controller
      * Barangay staff home: their barangay only. Residents waiting for verification come first
      * (verifying is what unlocks a citizen's account), then the requests waiting for review.
      */
-    private function barangayHome(Request $request, $docs)
+    private function barangayHome(Request $request, $docs, DocumentProfileResolver $resolver)
     {
         $user = $request->user();
         $barangayId = $user->barangay_id;
@@ -207,17 +215,57 @@ class DashboardController extends Controller
             ],
             // Longest-waiting first, so nobody is left behind
             'unverifiedResidents' => $residents()->whereNull('resident_verified_at')
-                ->oldest()->limit(8)->get(['id', 'name', 'email', 'phone', 'created_at'])
-                ->map(fn ($u) => [
-                    'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'phone' => $u->phone,
-                    'registered' => $u->created_at->toFormattedDateString(),
-                    'registered_human' => $u->created_at->diffForHumans(),
-                ])->values(),
+                ->with(['barangay:id,name', 'verifier:id,name'])
+                ->oldest()->limit(8)->get()
+                ->map(fn ($u) => $resolver->residentSummary($u, true))->values(),
             'queue' => $waiting()->with('user:id,name')->oldest()->limit(8)->get()
                 ->map(fn ($d) => [
                     'id' => $d->id, 'tracking_number' => $d->tracking_number,
                     'document_type' => $d->document_type, 'status' => $d->status,
                     'citizen' => $d->user?->name, 'created_human' => $d->created_at->diffForHumans(),
+                ])->values(),
+        ]);
+    }
+
+    /**
+     * City Hall staff home: City Hall requests scoped by the clerk's assigned office
+     * (or all City Hall offices when users.office is null).
+     */
+    private function cityHome(Request $request, $docs)
+    {
+        $user = $request->user();
+        $waiting = fn () => (clone $docs)->whereIn('status', ['pending', 'processing']);
+
+        return Inertia::render('Staff/CityHome', [
+            'office' => $user->office,
+            'stats'  => [
+                'awaiting'      => $waiting()->count(),
+                'toAssess'      => $waiting()->whereNull('fee_total')->count(),
+                'ready'         => (clone $docs)->where('status', 'approved')->count(),
+                'releasedToday' => (clone $docs)->where('status', 'released')->whereDate('released_at', today())->count(),
+            ],
+            'queue' => $waiting()->with(['user:id,name', 'barangay:id,name'])->oldest()->limit(8)->get()
+                ->map(fn ($d) => [
+                    'id'              => $d->id,
+                    'tracking_number' => $d->tracking_number,
+                    'document_type'   => $d->document_type,
+                    'office'          => $d->office,
+                    'status'          => $d->status,
+                    'needs_fee'       => $d->fee_total === null,
+                    'citizen'         => $d->user?->name,
+                    'barangay'        => $d->barangay?->name,
+                    'created_human'   => $d->created_at->diffForHumans(),
+                ])->values(),
+            'readyCounter' => (clone $docs)->where('status', 'approved')
+                ->with(['user:id,name', 'barangay:id,name'])
+                ->oldest('issued_at')->limit(8)->get()
+                ->map(fn ($d) => [
+                    'id'              => $d->id,
+                    'tracking_number' => $d->tracking_number,
+                    'document_type'   => $d->document_type,
+                    'citizen'         => $d->user?->name,
+                    'fee_total'       => $d->fee_total !== null ? (float) $d->fee_total : null,
+                    'waiting_human'   => ($d->issued_at ?? $d->updated_at)->diffForHumans(),
                 ])->values(),
         ]);
     }

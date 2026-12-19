@@ -18,13 +18,13 @@ defineProps({
 
 <template>
     <Head title="Document Verification" />
-    <div class="flex min-h-screen flex-col bg-ns-canvas">
+    <div class="ns-cover-splash flex min-h-screen flex-col">
         <GovBanner />
 
         <div class="flex flex-1 items-center justify-center p-4">
-            <div class="w-full max-w-md overflow-hidden rounded-2xl border border-ns-mist bg-white shadow-card">
-                <div class="bg-ns-navy px-6 py-4 text-center text-white">
-                    <p class="text-[11px] font-semibold uppercase tracking-widest text-white/60">Official Document Verification</p>
+            <div class="mac-window ns-enter w-full max-w-md overflow-hidden rounded-[1.75rem]">
+                <div class="ns-hero-spectrum px-6 py-5 text-center text-white">
+                    <p class="text-[11px] font-semibold uppercase tracking-widest text-white/80">Official Document Verification</p>
                     <p class="text-lg font-extrabold">NagaSync</p>
                 </div>
 

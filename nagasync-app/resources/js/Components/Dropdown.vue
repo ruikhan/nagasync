@@ -58,22 +58,22 @@ const open = ref(false);
         ></div>
 
         <Transition
-            enter-active-class="transition ease-out duration-200"
-            enter-from-class="opacity-0 scale-95"
-            enter-to-class="opacity-100 scale-100"
-            leave-active-class="transition ease-in duration-75"
+            enter-active-class="transition ease-[cubic-bezier(0.16,1,0.3,1)] duration-200"
+            enter-from-class="opacity-0 scale-95 -translate-y-1"
+            enter-to-class="opacity-100 scale-100 translate-y-0"
+            leave-active-class="transition ease-in duration-100"
             leave-from-class="opacity-100 scale-100"
             leave-to-class="opacity-0 scale-95"
         >
             <div
                 v-show="open"
-                class="absolute z-50 mt-2 rounded-xl shadow-lg"
+                class="absolute z-50 mt-2 rounded-2xl shadow-mac-sheet"
                 :class="[widthClass, alignmentClasses]"
                 style="display: none"
                 @click="open = false"
             >
                 <div
-                    class="overflow-hidden rounded-xl border border-ns-mist"
+                    class="overflow-hidden rounded-2xl border border-white/80 bg-white/90 backdrop-blur-2xl"
                     :class="contentClasses"
                 >
                     <slot name="content" />

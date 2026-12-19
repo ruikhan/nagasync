@@ -25,9 +25,12 @@ const DOTS = { amber: 'bg-amber-500', blue: 'bg-sky-500', green: 'bg-emerald-500
 // Add new statuses here once, and every page picks them up
 const MAP = {
     pending: 'amber', unverified: 'amber', submitted: 'amber', unpaid: 'amber', needs_resubmission: 'amber',
+    eligibility_pending: 'amber',
     processing: 'blue', in_review: 'blue', dispatched: 'blue', assessed: 'blue',
+    brgy_endorsed: 'blue', brgy_verified: 'blue', case_assessed: 'blue',
     approved: 'green', ready: 'green', claimed: 'green', released: 'green', paid: 'green',
     verified: 'green', resolved: 'green', completed: 'green',
+    eligibility_approved: 'green', approved_gl_cash: 'green', disbursed: 'green',
     rejected: 'red', failed: 'red', cancelled: 'red', active: 'red', overdue: 'red',
 };
 
@@ -36,8 +39,8 @@ const text = computed(() => props.label ?? props.status.replace(/_/g, ' ').repla
 </script>
 
 <template>
-    <span :class="['inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset', TONES[tone]]">
-        <span :class="['h-1.5 w-1.5 rounded-full', DOTS[tone]]" aria-hidden="true"></span>
+    <span :class="['inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset', TONES[tone]]">
+        <span :class="['h-1.5 w-1.5 shrink-0 rounded-full', DOTS[tone]]" aria-hidden="true"></span>
         {{ text }}
     </span>
 </template>

@@ -74,7 +74,7 @@ const field = 'mt-1 w-full rounded-xl border-ns-mist text-sm focus:border-ns-vio
         <template #header>Barangay signatories</template>
 
         <div class="mx-auto max-w-4xl space-y-5">
-            <section class="rounded-3xl bg-[#F1E8F6] p-5 text-sm text-ns-ink">
+            <section class="mac-window rounded-3xl p-5 text-sm text-ns-ink">
                 <h2 class="text-lg font-extrabold">Who signs the certificates</h2>
                 <p class="mt-1">Each barangay's Punong Barangay name and signature are printed on its PDF certificates. A document keeps the signatory on file when it is approved, so changing the captain later does not alter documents already approved.</p>
                 <ul class="mt-2 list-disc space-y-0.5 pl-5">
@@ -114,7 +114,7 @@ const field = 'mt-1 w-full rounded-xl border-ns-mist text-sm focus:border-ns-vio
                         </p>
                     </div>
                     <button v-if="editing !== b.id" :id="'edit-' + b.id" type="button" @click="edit(b)" :aria-label="`Edit Barangay ${b.name}`"
-                            class="inline-flex items-center gap-2 rounded-xl bg-[#F1E8F6] px-3.5 py-2 text-sm font-semibold text-ns-ink hover:bg-[#E5D6EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet">
+                            class="inline-flex items-center gap-2 rounded-xl bg-ns-violet/15 px-3.5 py-2 text-sm font-semibold text-ns-navy transition hover:bg-ns-violet/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet">
                         <Pencil class="h-4 w-4" aria-hidden="true" /> Edit
                     </button>
                 </div>
@@ -136,7 +136,7 @@ const field = 'mt-1 w-full rounded-xl border-ns-mist text-sm focus:border-ns-vio
                                 <span v-else class="text-xs text-slate-400">No signature</span>
                             </div>
                             <div class="space-y-2">
-                                <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#F1E8F6] px-3.5 py-2 text-sm font-semibold text-ns-ink hover:bg-[#E5D6EE] focus-within:ring-2 focus-within:ring-ns-violet">
+                                <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-ns-violet/15 px-3.5 py-2 text-sm font-semibold text-ns-navy transition hover:bg-ns-violet/25 focus-within:ring-2 focus-within:ring-ns-violet">
                                     <Upload class="h-4 w-4" aria-hidden="true" /> {{ b.has_signature ? 'Replace image' : 'Choose image' }}
                                     <input type="file" accept="image/png,image/jpeg" class="sr-only" @change="pick" />
                                 </label>

@@ -70,7 +70,7 @@ class CounterController extends Controller
     public function release(Request $request, DocumentRequest $documentRequest)
     {
         // Each clerk releases only what their office handles (barangay staff: their barangay's documents)
-        abort_unless(ReviewAccess::canReview($request->user(), $documentRequest), 403);
+        abort_unless(ReviewAccess::canDecideRequest($request->user(), $documentRequest), 403);
 
         // The receipt number and amount are checked below, once the fee is known: a free document needs neither
         $data = $request->validate([
@@ -158,7 +158,7 @@ class CounterController extends Controller
             return [null, 'No request matches that tracking number or QR code.'];
         }
 
-        if (! ReviewAccess::canReview(request()->user(), $doc)) {
+        if (! ReviewAccess::canDecideRequest(request()->user(), $doc)) {
             return [null, 'This document is handled by another office.'];
         }
 

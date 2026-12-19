@@ -27,6 +27,7 @@ export function useLiveData({ only = null, interval = 10000 } = {}) {
             ...(only ? { only } : {}),
             preserveScroll: true,
             preserveState: true,
+            headers: { 'X-NS-Silent': '1' },
             onSuccess: () => { live.lastOk = Date.now(); },
         });
     };

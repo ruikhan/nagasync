@@ -96,40 +96,47 @@ function pick(e) {
 </script>
 
 <template>
-    <div class="space-y-2">
+    <div class="space-y-2.5">
         <!-- Live viewfinder -->
-        <div v-if="live" class="space-y-2">
-            <div class="relative mx-auto aspect-square w-full max-w-xs overflow-hidden rounded-2xl bg-black">
+        <div v-if="live" class="space-y-3 rounded-2xl border border-ns-mist bg-ns-canvas p-3">
+            <div class="relative mx-auto aspect-square w-full max-w-xs overflow-hidden rounded-2xl bg-black ring-2 ring-ns-violet/30">
                 <video ref="video" playsinline muted class="h-full w-full -scale-x-100 object-cover"></video>
+                <div class="pointer-events-none absolute inset-4 rounded-xl border border-dashed border-white/50" aria-hidden="true"></div>
             </div>
             <div class="flex justify-center gap-2">
                 <button type="button" @click="snap"
-                        class="inline-flex items-center gap-2 rounded-xl bg-[#F04A2B] px-4 py-2 text-sm font-bold text-white hover:bg-[#D93C1E]">
-                    <Camera class="h-4 w-4" /> Take photo
+                        class="inline-flex items-center gap-2 rounded-xl bg-ns-coral px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-95 active:scale-95">
+                    <Camera class="h-4 w-4" aria-hidden="true" /> Take photo
                 </button>
-                <button type="button" @click="stop" class="rounded-xl px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+                <button type="button" @click="stop" class="rounded-xl border border-ns-mist bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-ns-mist">Cancel</button>
             </div>
         </div>
 
         <!-- Captured photo -->
-        <div v-else-if="previewUrl" class="flex items-center gap-3">
-            <img :src="previewUrl" alt="Your photo" class="h-24 w-24 rounded-xl object-cover ring-1 ring-gray-200" />
+        <div v-else-if="previewUrl" class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-white p-2.5">
+            <div class="flex items-center gap-3">
+                <img :src="previewUrl" alt="Your photo" class="h-16 w-16 rounded-xl object-cover ring-1 ring-ns-mist" />
+                <div>
+                    <p class="text-xs font-bold text-ns-ink">1x1 Photo captured</p>
+                    <p class="text-[11px] text-slate-500">Square JPEG ready to submit</p>
+                </div>
+            </div>
             <button type="button" :disabled="busy" @click="retake"
-                    class="inline-flex items-center gap-2 rounded-xl bg-[#F1E8F6] px-3 py-2 text-sm font-semibold text-[#3D2470] hover:bg-[#E8DAF1] disabled:opacity-50">
-                <RefreshCw class="h-4 w-4" /> {{ busy ? 'Uploading…' : 'Retake' }}
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-ns-mist bg-ns-canvas px-3 py-2 text-xs font-bold text-ns-navy transition hover:bg-ns-mist disabled:opacity-50">
+                <RefreshCw class="h-3.5 w-3.5" aria-hidden="true" /> {{ busy ? 'Uploading…' : 'Retake' }}
             </button>
         </div>
 
         <!-- Not started -->
         <button v-else type="button" :disabled="starting || busy" @click="start"
-                class="inline-flex items-center gap-2 rounded-xl bg-[#F1E8F6] px-3 py-2 text-sm font-semibold text-[#3D2470] hover:bg-[#E8DAF1] disabled:opacity-50">
-            <Camera class="h-4 w-4" /> {{ starting ? 'Opening camera…' : busy ? 'Uploading…' : 'Open camera' }}
+                class="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-ns-violet/35 bg-ns-canvas/60 px-4 py-3 text-xs font-bold text-ns-navy transition hover:border-ns-violet hover:bg-ns-mist/60 disabled:opacity-50 sm:text-sm">
+            <Camera class="h-4 w-4 text-ns-violet" aria-hidden="true" /> {{ starting ? 'Opening camera…' : busy ? 'Uploading…' : 'Open camera for 1x1 photo' }}
         </button>
 
-        <p v-if="error" role="alert" class="text-sm text-red-600">{{ error }}</p>
+        <p v-if="error" role="alert" class="text-xs font-semibold text-red-600">{{ error }}</p>
 
-        <label v-if="allowFallback && error" class="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#3D2470] underline">
-            <Upload class="h-4 w-4" /> Upload a photo instead
+        <label v-if="allowFallback && error" class="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-ns-violet underline sm:text-sm">
+            <Upload class="h-4 w-4" aria-hidden="true" /> Upload a photo instead
             <input type="file" accept="image/jpeg,image/png" class="sr-only" @change="pick" />
         </label>
     </div>

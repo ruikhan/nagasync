@@ -156,31 +156,37 @@ const announce = computed(() => {
     return `${longFmt.format(fromKey(props.modelValue))}: showing ${n} ${n === 1 ? 'request' : 'requests'}`;
 });
 
-const ghost = computed(() => (glass.value ? 'bg-white/10 hover:bg-white/20' : 'bg-[#F1E8F6] hover:bg-[#E8DAF1]'));
+const ghost = computed(() => (glass.value ? 'bg-white/10 text-white hover:bg-white/20' : 'bg-white/10 text-white hover:bg-white/20'));
+const ringColor = (d) => {
+    if (props.modelValue === d.key) return '#ffffff';
+    if (!d.groups.length) return 'rgba(255,255,255,0.14)';
+    if (d.groups.some((g) => g.key === 'action')) return '#dd6161';
+    if (d.groups.some((g) => g.key === 'done')) return '#34d399';
+    return '#a78bfa';
+};
 const dayClass = (d) => {
     const selected = props.modelValue === d.key;
     return [
         selected
-            ? (glass.value ? 'bg-white text-[#3D2470]' : 'bg-[#3D2470] text-white')
-            : (glass.value ? 'hover:bg-white/15' : 'hover:bg-[#F1E8F6]'),
-        !selected && d.key === todayKey.value ? (glass.value ? 'ring-1 ring-white/70' : 'ring-1 ring-[#3D2470]/50') : '',
-        expanded.value && !d.inMonth && !selected ? 'opacity-40' : '',
+            ? 'text-white shadow-[0_0_20px_rgba(255,255,255,0.22)]'
+            : (d.key === todayKey.value ? 'text-white' : 'text-slate-200 hover:bg-white/10'),
+        expanded.value && !d.inMonth && !selected ? 'opacity-35' : '',
     ];
 };
-const ctl = 'flex h-9 w-9 items-center justify-center rounded-full transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F04A2B]';
+const ctl = 'flex h-8 w-8 items-center justify-center rounded-full border border-white/10 transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white';
 </script>
 
 <template>
     <div ref="root" role="group" aria-label="Request history calendar"
-         :class="glass ? 'text-white' : 'rounded-2xl bg-white p-3 text-[#3D2470] ring-1 ring-black/5'">
+         :class="glass ? 'text-white' : 'cz-glass-card rounded-[1.75rem] p-4 text-white'">
         <div class="flex items-center justify-between gap-2">
-            <div class="flex min-w-0 items-center gap-1.5 text-sm font-bold">
-                <CalendarDays class="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span class="truncate">{{ title }}</span>
+            <div class="flex min-w-0 items-center gap-2 text-sm font-bold">
+                <CalendarDays class="h-4 w-4 shrink-0 text-[#dd6161]" aria-hidden="true" />
+                <span class="truncate tracking-tight">{{ title }}</span>
             </div>
             <div class="flex shrink-0 items-center gap-1">
                 <button v-if="showToday" type="button" @click="goToday"
-                        class="h-9 rounded-full px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F04A2B]" :class="ghost">Today</button>
+                        class="h-8 rounded-full border border-white/15 px-3 text-[11px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" :class="ghost">Today</button>
                 <button type="button" :aria-label="expanded ? 'Previous month' : 'Previous week'" @click="shift(-1)" :class="[ctl, ghost]">
                     <ChevronLeft class="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -194,29 +200,34 @@ const ctl = 'flex h-9 w-9 items-center justify-center rounded-full transition ac
             </div>
         </div>
 
-        <div class="mt-1.5 grid grid-cols-7 text-center text-[10px] font-semibold uppercase"
-             :class="glass ? 'text-white/70' : 'text-[#3D2470]/60'" aria-hidden="true">
+        <div class="mt-2.5 grid grid-cols-7 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400" aria-hidden="true">
             <span v-for="(w, i) in WEEKDAYS" :key="i">{{ w }}</span>
         </div>
 
-        <!-- 44px tall touch targets; width shrinks on very narrow phones so seven columns always fit -->
-        <div class="mt-0.5 grid grid-cols-7 gap-y-0.5">
+        <!-- Ref 2: Circular SVG Progress Rings around every day -->
+        <div class="mt-1 grid grid-cols-7 gap-y-1.5">
             <button v-for="d in days" :key="d.key" type="button" :data-day="d.key"
                     :aria-pressed="modelValue === d.key" :aria-label="d.label"
                     :tabindex="d.key === tabKey ? 0 : -1"
                     @click="pick(d.key)" @keydown="onKeydown($event, d)"
-                    class="relative mx-auto flex h-11 w-full max-w-[2.75rem] items-center justify-center rounded-2xl text-sm font-semibold transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F04A2B] motion-reduce:transition-none"
+                    class="relative mx-auto flex h-11 w-11 items-center justify-center rounded-full text-xs font-bold tabular-nums transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
                     :class="dayClass(d)">
-                {{ d.num }}
-                <span v-if="d.groups.length" class="absolute bottom-1 flex gap-0.5" aria-hidden="true">
-                    <span v-for="g in d.groups" :key="g.key" class="h-1.5 w-1.5 rounded-full ring-1"
-                          :class="[g.dot, modelValue === d.key ? (glass ? 'ring-white' : 'ring-[#3D2470]') : (glass ? 'ring-[#2a1a52]/60' : 'ring-white')]"></span>
+                <svg class="pointer-events-none absolute inset-0 h-11 w-11 -rotate-90" viewBox="0 0 44 44" aria-hidden="true">
+                    <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="2.5" />
+                    <circle cx="22" cy="22" r="18" fill="none" :stroke="ringColor(d)"
+                            :stroke-width="modelValue === d.key ? 3 : 2.5" stroke-linecap="round"
+                            :stroke-dasharray="113.1"
+                            :stroke-dashoffset="modelValue === d.key || d.key === todayKey ? 0 : (d.count ? Math.max(0, 113.1 - Math.min(d.count, 3) * 34) : 113.1)" />
+                </svg>
+                <span :class="['relative flex h-7 w-7 items-center justify-center rounded-full',
+                               modelValue === d.key ? 'bg-white text-[#0a0a0f] font-extrabold' : '']">
+                    {{ d.num }}
                 </span>
             </button>
         </div>
 
-        <ul v-if="legend.length" class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px]" :class="glass ? 'text-white/80' : 'text-[#3D2470]/70'">
-            <li v-for="g in legend" :key="g.key" class="flex items-center gap-1">
+        <ul v-if="legend.length" class="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-300/85">
+            <li v-for="g in legend" :key="g.key" class="flex items-center gap-1.5">
                 <span class="h-1.5 w-1.5 rounded-full" :class="g.dot" aria-hidden="true"></span>{{ g.label }}
             </li>
         </ul>

@@ -64,22 +64,21 @@ const stateLabel = { open: 'Open for voting', upcoming: 'Opens soon', closed: 'C
 
         <div class="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6">
             <!-- Masthead -->
-            <section class="relative overflow-hidden rounded-2xl bg-indigo-950 px-6 py-7 text-white">
-                <div class="absolute inset-y-0 left-0 w-1.5 bg-amber-400" aria-hidden="true"></div>
-                <div class="flex flex-wrap items-start justify-between gap-4 pl-2">
+            <section class="ns-hero-spectrum ns-enter relative overflow-hidden rounded-[1.85rem] px-6 py-7 text-white">
+                <div class="flex flex-wrap items-start justify-between gap-4">
                     <div class="max-w-md">
-                        <h1 class="font-serif text-2xl font-semibold leading-snug sm:text-3xl">Have your say in how Naga decides.</h1>
-                        <p class="mt-2 text-sm leading-relaxed text-indigo-200">
+                        <h1 class="text-2xl font-extrabold leading-snug tracking-tight sm:text-3xl">Have your say in how Naga decides.</h1>
+                        <p class="mt-2 text-sm leading-relaxed text-white/85">
                             One verified resident, one vote. Results appear when a poll closes.
                         </p>
                     </div>
                     <Link v-if="isAdmin" :href="route('admin.polls.index')"
-                          class="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-indigo-950 hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
-                        <Vote class="h-4 w-4" /> Manage polls
+                          class="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2 text-sm font-bold text-ns-ink shadow-md transition hover:-translate-y-0.5 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                        <Vote class="h-4 w-4 text-[#4a59d0]" /> Manage polls
                     </Link>
                 </div>
-                <p class="mt-5 flex items-center gap-2 pl-2 text-xs text-indigo-300">
-                    <ShieldCheck class="h-4 w-4 shrink-0 text-amber-300" />
+                <p class="mt-5 flex items-center gap-2 text-xs text-white/85">
+                    <ShieldCheck class="h-4 w-4 shrink-0 text-white" />
                     Ballots are anonymous. Your choice is stored separately from your name.
                 </p>
             </section>

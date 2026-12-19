@@ -82,7 +82,7 @@ const badge = computed(() => STATE_BADGE[props.doc?.state] ?? ['pending', props.
     <AuthenticatedLayout>
         <template #header>Counter</template>
 
-        <div class="mx-auto max-w-5xl space-y-6">
+        <div class="mx-auto max-w-7xl space-y-6">
             <!-- Key numbers: each one leads to the matching list -->
             <section aria-label="Key numbers" class="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <KpiCard label="Ready to release" :value="stats.ready" :tone="stats.ready > 0 ? 'warning' : 'normal'"
@@ -96,51 +96,51 @@ const badge = computed(() => STATE_BADGE[props.doc?.state] ?? ['pending', props.
             </section>
 
             <!-- Find any request -->
-            <section aria-label="Find a request">
-                <form class="flex gap-2" @submit.prevent="find()">
-                    <div class="relative flex-1">
-                        <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <section aria-label="Find a request" class="cc-card p-3.5">
+                <form class="flex flex-wrap gap-2" @submit.prevent="find()">
+                    <div class="relative min-w-[16rem] flex-1">
+                        <Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
                         <input v-model="search.q" autofocus aria-label="Tracking number or QR code"
-                               placeholder="Scan the QR code or type the tracking number"
-                               class="w-full rounded-xl border border-ns-mist py-2.5 pl-10 pr-3 text-sm focus:border-ns-violet focus:ring-ns-violet" />
+                               placeholder="Scan the QR code or type the tracking number…"
+                               class="w-full rounded-xl border border-white/15 bg-[#0c1122] py-2.5 pl-10 pr-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-400 focus:ring-indigo-400/30" />
                     </div>
                     <button type="button" @click="scanning = true"
-                            class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-ns-violet ring-1 ring-ns-violet/40 hover:bg-ns-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet">
-                        <QrCode class="h-4 w-4" aria-hidden="true" /> Scan QR
+                            class="cc-btn cc-btn-ghost h-[2.625rem]">
+                        <QrCode class="h-4 w-4 text-indigo-300" aria-hidden="true" /> Scan QR
                     </button>
-                    <button class="rounded-xl bg-ns-violet px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet focus-visible:ring-offset-2">Find</button>
+                    <button class="cc-btn cc-btn-primary h-[2.625rem] px-5">Find</button>
                 </form>
-                <p v-if="error" role="alert" class="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{{ error }}</p>
+                <p v-if="error" role="alert" class="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700 ring-1 ring-inset ring-red-200">{{ error }}</p>
             </section>
 
             <!-- Waiting at the counter -->
-            <section aria-label="Ready to release" class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
-                <div class="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 class="font-bold text-ns-ink">Ready to release</h2>
-                    <p class="text-xs text-slate-500">Longest waiting first. Open one to release it.</p>
+            <section aria-label="Ready to release" class="cc-card p-5">
+                <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/[0.07] pb-3.5">
+                    <h2 class="text-sm font-bold text-slate-100">Ready to release</h2>
+                    <p class="text-xs text-slate-400">Longest waiting first. Open one to release it.</p>
                 </div>
-                <ul v-if="ready.length" class="mt-3 divide-y">
-                    <li v-for="r in ready" :key="r.id">
+                <ul v-if="ready.length" class="mt-2 divide-y divide-white/[0.06]">
+                    <li v-for="r in ready" :key="r.id" class="py-1">
                         <button type="button" :aria-pressed="doc?.tracking_number === r.tracking_number" @click="find(r.tracking_number)"
-                                :class="['flex w-full items-center justify-between gap-3 rounded-xl px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet motion-reduce:transition-none',
-                                         doc?.tracking_number === r.tracking_number ? 'bg-ns-mist' : 'hover:bg-ns-canvas']">
+                                :class="['flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 motion-reduce:transition-none',
+                                         doc?.tracking_number === r.tracking_number ? 'bg-indigo-500/15 ring-1 ring-inset ring-indigo-400/35' : 'hover:bg-white/[0.04]']">
                             <span class="min-w-0">
-                                <span class="block truncate text-sm font-semibold text-ns-ink">{{ r.document_type }}</span>
-                                <span class="block truncate text-xs text-slate-500">
-                                    <span class="font-mono">{{ r.tracking_number }}</span> · {{ r.citizen }}<template v-if="r.barangay"> · {{ r.barangay }}</template>
+                                <span class="block truncate text-sm font-semibold text-slate-100">{{ r.document_type }}</span>
+                                <span class="mt-0.5 block truncate text-xs text-slate-400">
+                                    <span class="font-mono text-slate-300">{{ r.tracking_number }}</span> · {{ r.citizen }}<template v-if="r.barangay"> · {{ r.barangay }}</template>
                                 </span>
                             </span>
                             <span class="flex shrink-0 items-center gap-3 text-right">
                                 <span>
-                                    <span class="block text-sm font-semibold tabular-nums text-ns-ink">{{ r.fee_total ? peso(r.fee_total) : 'Free' }}</span>
-                                    <span class="block text-xs text-slate-500">waiting {{ r.waiting }}</span>
+                                    <span class="block text-sm font-semibold tabular-nums text-slate-100">{{ r.fee_total ? peso(r.fee_total) : 'Free' }}</span>
+                                    <span class="block text-xs text-slate-400">waiting {{ r.waiting }}</span>
                                 </span>
-                                <ChevronRight class="h-4 w-4 text-slate-400" aria-hidden="true" />
+                                <ChevronRight class="h-4 w-4 text-slate-500" aria-hidden="true" />
                             </span>
                         </button>
                     </li>
                 </ul>
-                <p v-else class="mt-3 text-sm text-slate-500">Nothing is waiting at the counter. Scan a QR code or type a tracking number above for anything else.</p>
+                <p v-else class="mt-4 text-sm text-slate-400">Nothing is waiting at the counter. Scan a QR code or type a tracking number above for anything else.</p>
             </section>
         </div>
 

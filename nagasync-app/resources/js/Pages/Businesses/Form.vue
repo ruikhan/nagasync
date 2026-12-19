@@ -46,7 +46,7 @@ const err = 'mt-1 text-sm text-red-600';
     <AuthenticatedLayout>
         <template #header>{{ editing ? 'Edit business' : 'Add a business' }}</template>
 
-        <form @submit.prevent="submit" class="mx-auto max-w-3xl space-y-5 rounded-3xl bg-white p-5 shadow-card sm:p-8">
+        <form @submit.prevent="submit" class="mac-window mx-auto max-w-3xl space-y-5 rounded-[1.85rem] p-5 sm:p-8">
             <p v-if="editing && business.status === 'approved'" class="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
                 Changing the name, category, description, address, location or photo sends this listing back for review. Hours, phone and features update straight away.
             </p>

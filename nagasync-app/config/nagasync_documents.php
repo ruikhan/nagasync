@@ -30,8 +30,16 @@ return [
         'Business Clearance'                 => $biz,
 
         // City Hall level
-        'Business Permit (New)'              => $biz,
-        'Business Permit (Renewal)'          => $biz,
+        'Business Permit (New)'              => [
+            ...$biz,
+            $f('dti_sec_no', 'DTI / SEC registration no.', 'text', false),
+            $f('declared_capital', 'Declared capitalization (PHP)', 'number', false),
+        ],
+        'Business Permit (Renewal)'          => [
+            ...$biz,
+            $f('dti_sec_no', 'DTI / SEC registration no.', 'text', false),
+            $f('declared_capital', 'Declared gross sales (PHP)', 'number', false),
+        ],
         'Community Tax Certificate'          => [$birth, $civil, $f('occupation', 'Occupation')],
         'Certificate of Good Moral Character' => [$birth, $address],
         "Mayor's Clearance"                  => [$birth, $address, $f('destination', 'Destination country / agency', 'text', false)],

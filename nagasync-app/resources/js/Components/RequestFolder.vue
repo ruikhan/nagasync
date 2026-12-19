@@ -1,15 +1,16 @@
 <script setup>
 /**
- * One request, shown as a folder in the cabinet. Closed, it shows what matters at a glance (what, when,
- * where it stands). Open it to see the papers inside: the requirement checklist, fee, QR code and
- * the certificate. Uploading, linking and paying all happen here, on the request itself.
+ * One request, shown as a crisp document card with a signature folder tab.
+ * Closed, it shows what matters at a glance (type, tracking #, progress stages).
+ * Open it to manage papers, link approved documents, pay fees, and access QR verification.
  */
 import CameraCapture from '@/Components/CameraCapture.vue';
 import { drawerOf, fmtDate, needsAction } from '@/utils/cabinet';
 import { bringFor, checkFile, isCamera, isIssued } from '@/utils/documentForm';
+import { officeLabel } from '@/utils/offices';
 import { router } from '@inertiajs/vue3';
 import {
-    AlertTriangle, BadgeCheck, Building2, Check, ChevronDown, CreditCard, Download, FileText,
+    AlertTriangle, BadgeCheck, Building2, Check, ChevronDown, Download, FileText,
     Landmark, Link2, Paperclip, QrCode, Send, Upload, XCircle,
 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
@@ -31,20 +32,18 @@ const isCity = computed(() => props.doc.level === 'city');
 const drawer = computed(() => drawerOf(props.doc.status));
 const attention = computed(() => needsAction(props.doc));
 
-// Manila for work in progress, warm for "come and get it", green once valid, grey when closed.
-// The tab shares the folder's colour so the two read as one piece of card.
 const TONES = {
-    active: { shell: 'border-[#E8D58F] bg-[#FFF7DE]', tab: 'border-[#E8D58F] bg-[#FFF7DE] text-[#5C4600]', rule: 'border-[#E8D58F]', icon: 'bg-[#F7E8B4] text-[#5C4600]' },
-    ready: { shell: 'border-[#F5C4AA] bg-[#FFF1E8]', tab: 'border-[#F5C4AA] bg-[#FFF1E8] text-[#7A2E0E]', rule: 'border-[#F5C4AA]', icon: 'bg-[#FBD6C0] text-[#7A2E0E]' },
-    issued: { shell: 'border-[#B9E2C7] bg-[#ECF8F0]', tab: 'border-[#B9E2C7] bg-[#ECF8F0] text-[#14532D]', rule: 'border-[#B9E2C7]', icon: 'bg-[#CDEBD8] text-[#14532D]' },
-    closed: { shell: 'border-slate-200 bg-slate-100', tab: 'border-slate-200 bg-slate-100 text-slate-700', rule: 'border-slate-300', icon: 'bg-slate-200 text-slate-700' },
+    active: { shell: 'cz-glass-card border-amber-400/25', stripe: 'bg-amber-400', tab: 'border-amber-400/25 bg-[#1c1626] text-amber-300 backdrop-blur-md', rule: 'border-white/10', icon: 'bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/25' },
+    ready: { shell: 'cz-glass-card border-[#dd6161]/30', stripe: 'ns-spectrum-line', tab: 'border-[#dd6161]/30 bg-[#1e1522] text-rose-200 backdrop-blur-md', rule: 'border-white/10', icon: 'bg-[#dd6161]/20 text-rose-200 ring-1 ring-[#dd6161]/30' },
+    issued: { shell: 'cz-glass-card border-emerald-400/25', stripe: 'bg-emerald-400', tab: 'border-emerald-400/25 bg-[#131d21] text-emerald-300 backdrop-blur-md', rule: 'border-white/10', icon: 'bg-emerald-400/15 text-emerald-300 ring-1 ring-emerald-400/25' },
+    closed: { shell: 'cz-glass-card border-white/10', stripe: 'bg-white/25', tab: 'border-white/10 bg-[#141220] text-slate-300 backdrop-blur-md', rule: 'border-white/10', icon: 'bg-white/10 text-slate-300 ring-1 ring-white/15' },
 };
 const tone = computed(() => TONES[drawer.value]);
 
 // ---- Where it stands ---------------------------------------------------------
 const stages = [
     { key: 'pending', label: 'Received' },
-    { key: 'processing', label: 'Being reviewed' },
+    { key: 'processing', label: 'Reviewing' },
     { key: 'approved', label: 'Approved' },
     { key: 'released', label: 'Issued' },
 ];
@@ -57,8 +56,6 @@ const showTracker = computed(() => ['pending', 'processing', 'needs_resubmission
 const current = computed(() => stageIndex(props.doc.status));
 const stageChecked = (i) => i < current.value || (props.doc.status === 'released' && i === 3);
 
-// Dates we really know. An approval date is only known while it is "approved", or for barangay documents
-// (a City Hall release overwrites issued_at), so a stage with no known date simply shows no date.
 const stageDate = (i) => {
     const d = props.doc;
     if (i === 0) return fmtDate(d.created_at);
@@ -72,9 +69,9 @@ const statusInfo = {
     processing: { tone: 'bg-sky-100 text-sky-900', text: 'Staff are checking your documents now.' },
     needs_resubmission: { tone: 'bg-orange-100 text-orange-900', text: 'Staff need you to update one or more documents. See the papers below.' },
     approved: { tone: 'bg-emerald-100 text-emerald-900', text: '' },
-    released: { tone: 'bg-emerald-100 text-emerald-900', text: 'Issued. This document is now valid and can be verified by its QR code.' },
+    released: { tone: 'bg-emerald-100 text-emerald-900', text: 'Issued. Claim your official printed copy at the release window using your tracking number or QR code.' },
     rejected: { tone: 'bg-red-100 text-red-900', text: 'This request was not approved. See the remarks below, then submit a new one.' },
-    revoked: { tone: 'bg-gray-200 text-gray-800', text: 'This document is no longer valid.' },
+    revoked: { tone: 'bg-slate-200 text-slate-800', text: 'This document is no longer valid.' },
 };
 const statusText = computed(() => {
     if (props.doc.status === 'approved') {
@@ -83,7 +80,6 @@ const statusText = computed(() => {
     }
     return statusInfo[props.doc.status]?.text ?? '';
 });
-// Words a resident would use (the tracker below says the same things)
 const STATUS_LABEL = {
     pending: 'Received', processing: 'Being reviewed', needs_resubmission: 'Needs your update',
     approved: 'Approved', released: 'Issued', rejected: 'Not approved', revoked: 'Revoked',
@@ -91,7 +87,7 @@ const STATUS_LABEL = {
 const label = (s) => STATUS_LABEL[s] ?? String(s ?? '').replace(/_/g, ' ');
 
 const peso = (n) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(Number(n ?? 0));
-const canDownload = computed(() => props.doc.status === 'released' && props.doc.level === 'barangay');
+const ENDORSEMENT_TONE = { pending: 'bg-amber-100 text-amber-900', cleared: 'bg-emerald-100 text-emerald-900', flagged: 'bg-red-100 text-red-900' };
 
 // ---- The papers inside -------------------------------------------------------
 const attachmentStyle = {
@@ -100,7 +96,6 @@ const attachmentStyle = {
     rejected: 'bg-red-100 text-red-900',
 };
 
-// Pair each requirement of this document type with what the resident provided for it
 const items = computed(() => {
     const byReq = Object.fromEntries((props.doc.attachments ?? []).map((a) => [a.document_requirement_id, a]));
     return (props.requirements?.[props.doc.document_type] ?? []).map((r) => ({ req: r, att: byReq[r.id] ?? null }));
@@ -109,9 +104,9 @@ const papersDone = computed(() => items.value.filter(({ att }) => att && att.rev
 
 const canUpload = computed(() => ['pending', 'processing', 'needs_resubmission'].includes(props.doc.status));
 const needsInput = (att) => canUpload.value && (!att || att.needs_action);
-const uploadError = ref({}); // keyed by requirement id
-const uploading = ref(null); // requirement id
-const paying = ref(false);
+const uploadError = ref({});
+const uploading = ref(null);
+const canDownloadQr = computed(() => ['approved', 'released'].includes(props.doc.status) && !!props.doc.verify_url);
 
 function uploadItem(req, event) {
     const file = event.target.files[0];
@@ -148,11 +143,6 @@ function linkItem(req, docId) {
         onFinish: () => (uploading.value = null),
     });
 }
-
-function payOnline() {
-    // The server answers with a redirect to the payment checkout
-    router.post(route('documents.pay', props.doc.id), {}, { onStart: () => (paying.value = true), onFinish: () => (paying.value = false) });
-}
 </script>
 
 <template>
@@ -163,90 +153,125 @@ function payOnline() {
             {{ isCity ? 'City Hall' : 'Barangay' }}
         </span>
 
-        <div :class="['rounded-2xl rounded-tl-none border shadow-sm', tone.shell]">
+        <div :class="['relative overflow-hidden rounded-2xl rounded-tl-none border shadow-card', tone.shell]">
+            <span :class="['absolute inset-x-0 top-0 h-[3px]', tone.stripe]" aria-hidden="true"></span>
+
             <!-- Front of the folder -->
             <button type="button" :aria-expanded="open" :aria-controls="panelId" @click="open = !open"
-                    class="flex w-full items-start gap-3 rounded-2xl rounded-tl-none p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3D2470]">
+                    class="flex w-full items-start gap-3 rounded-2xl rounded-tl-none p-4 pt-5 text-left transition hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40">
                 <span :class="['mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', tone.icon]">
                     <FileText class="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span class="min-w-0 flex-1">
-                    <span class="block text-base font-bold leading-snug text-[#1B1340]">{{ doc.document_type }}</span>
-                    <span v-if="doc.purpose && !purposeless.includes(doc.document_type)" class="block text-sm text-gray-600">For: {{ doc.purpose }}</span>
-                    <span class="mt-1 block text-xs text-gray-600">
-                        <span class="select-all rounded bg-white/70 px-1.5 py-0.5 font-mono text-gray-800">{{ doc.tracking_number }}</span>
-                        <span v-if="fmtDate(doc.created_at)"> · Filed {{ fmtDate(doc.created_at) }}</span>
+                    <span class="block text-base font-extrabold leading-snug text-white">{{ doc.document_type }}</span>
+                    <span v-if="doc.purpose && !purposeless.includes(doc.document_type)" class="mt-0.5 block text-xs text-slate-300/85 sm:text-sm">For: {{ doc.purpose }}</span>
+                    <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-300/75">
+                        <span class="select-all rounded-md border border-white/15 bg-white/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">{{ doc.tracking_number }}</span>
+                        <span v-if="fmtDate(doc.created_at)">Filed {{ fmtDate(doc.created_at) }}</span>
                     </span>
                 </span>
                 <span class="flex shrink-0 flex-col items-end gap-2">
-                    <span :class="['rounded-full px-2.5 py-0.5 text-xs font-bold', statusInfo[doc.status]?.tone ?? 'bg-gray-100 text-gray-800']">{{ label(doc.status) }}</span>
-                    <ChevronDown :class="['h-5 w-5 text-gray-500 transition motion-reduce:transition-none', open ? 'rotate-180' : '']" aria-hidden="true" />
+                    <span :class="['rounded-full px-2.5 py-0.5 text-xs font-bold', statusInfo[doc.status]?.tone ?? 'bg-white/15 text-white']">{{ label(doc.status) }}</span>
+                    <ChevronDown :class="['h-5 w-5 text-slate-300 transition motion-reduce:transition-none', open ? 'rotate-180 text-white' : '']" aria-hidden="true" />
                 </span>
             </button>
 
-            <!-- Tracker: always visible, so progress can be read without opening anything -->
-            <ol v-if="showTracker" class="flex items-start px-4 pb-4" aria-label="Progress">
+            <!-- Tracker -->
+            <ol v-if="showTracker" class="flex items-start px-4 pb-4 pt-1" aria-label="Progress">
                 <li v-for="(s, i) in stages" :key="s.key" class="flex flex-1 items-start last:flex-none"
                     :aria-current="i === current ? 'step' : undefined">
                     <span class="flex w-16 flex-col items-center gap-1 text-center">
-                        <span :class="['flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold',
-                                       i <= current ? 'bg-[#3D2470] text-white' : 'bg-white text-gray-500 ring-1 ring-gray-300']">
+                        <span :class="['flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition',
+                                       stageChecked(i)
+                                           ? 'bg-emerald-400 text-[#0a0a0f]'
+                                           : i === current
+                                               ? 'bg-white text-[#0a0a0f] ring-4 ring-white/20'
+                                               : 'border border-white/15 bg-white/10 text-slate-400']">
                             <Check v-if="stageChecked(i)" class="h-4 w-4" aria-hidden="true" /><template v-else>{{ i + 1 }}</template>
                         </span>
-                        <span :class="['text-[11px] leading-tight', i <= current ? 'font-semibold text-[#1B1340]' : 'text-gray-600']">{{ s.label }}</span>
-                        <span v-if="stageDate(i)" class="text-[10px] leading-tight text-gray-600">{{ stageDate(i) }}</span>
+                        <span :class="['text-[11px] leading-tight', i <= current ? 'font-bold text-white' : 'text-slate-400']">{{ s.label }}</span>
+                        <span v-if="stageDate(i)" class="text-[10px] leading-tight text-slate-400">{{ stageDate(i) }}</span>
                     </span>
-                    <span v-if="i < stages.length - 1" class="mx-1 mt-3.5 h-0.5 flex-1" :class="i < current ? 'bg-[#3D2470]' : 'bg-gray-300'" aria-hidden="true"></span>
+                    <span v-if="i < stages.length - 1" class="mx-1 mt-3.5 h-0.5 flex-1 rounded-full"
+                          :class="i < current ? 'bg-emerald-400' : 'bg-white/15'" aria-hidden="true"></span>
                 </li>
             </ol>
 
             <!-- Closed folders have no tracker; say why in a line -->
-            <p v-else-if="doc.remarks" class="mx-4 mb-4 line-clamp-2 rounded-xl bg-white/70 p-3 text-sm text-gray-700">
+            <p v-else-if="doc.remarks" class="mx-4 mb-4 line-clamp-2 rounded-xl border border-white/10 bg-white/[0.06] p-3 text-sm text-slate-200">
                 <strong>Staff remarks:</strong> {{ doc.remarks }}
             </p>
 
             <!-- Quick actions on the front -->
-            <div v-if="attention || canDownload" class="flex flex-wrap items-center gap-2 px-4 pb-4">
+            <div v-if="attention || canDownloadQr" class="flex flex-wrap items-center gap-2 px-4 pb-4">
                 <button v-if="attention" type="button" @click="open = true"
-                        class="inline-flex items-center gap-1.5 rounded-full bg-[#F04A2B] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#D93C1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F04A2B] focus-visible:ring-offset-2">
+                        class="inline-flex items-center gap-1.5 rounded-full bg-ns-coral px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-coral focus-visible:ring-offset-2">
                     <AlertTriangle class="h-3.5 w-3.5" aria-hidden="true" /> Needs your action
                 </button>
-                <a v-if="canDownload" :href="route('documents.pdf', doc.id)" target="_blank" rel="noopener"
-                   class="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2">
-                    <Download class="h-3.5 w-3.5" aria-hidden="true" /> Download PDF certificate
+                <a v-if="canDownloadQr"
+                   :href="route('documents.qr', { documentRequest: doc.id, download: 1 })"
+                   :download="`${doc.tracking_number}-qr.svg`"
+                   class="inline-flex items-center gap-1.5 rounded-full bg-ns-violet px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet focus-visible:ring-offset-2">
+                    <Download class="h-3.5 w-3.5" aria-hidden="true" /> Download QR code
                 </a>
             </div>
 
             <!-- Inside the folder -->
-            <div v-if="open" :id="panelId" :class="['space-y-3 border-t border-dashed px-4 pb-4 pt-4', tone.rule]">
-                <p v-if="statusText" class="flex items-start gap-2 text-sm text-[#1B1340]/85">
+            <div v-if="open" :id="panelId" :class="['space-y-3.5 border-t bg-ns-canvas/60 px-4 pb-4 pt-4', tone.rule]">
+                <p v-if="statusText" class="flex items-start gap-2 rounded-xl bg-white p-3 text-sm text-ns-ink ring-1 ring-ns-mist">
                     <XCircle v-if="doc.status === 'rejected'" class="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
                     {{ statusText }}
                 </p>
-                <p v-if="doc.remarks && showTracker" class="rounded-xl bg-white p-3 text-sm text-gray-700 shadow-sm ring-1 ring-black/5">
+                <p v-if="doc.remarks && showTracker" class="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
                     <strong>Staff remarks:</strong> {{ doc.remarks }}
                 </p>
-                <p v-if="doc.updated_at" class="text-xs text-gray-600">Last update {{ fmtDate(doc.updated_at) }}</p>
+                <p v-if="doc.updated_at" class="text-xs text-slate-500">Last update {{ fmtDate(doc.updated_at) }}</p>
+
+                <!-- Parallel Departmental Endorsements (eBPLS) -->
+                <section v-if="doc.endorsements?.length" aria-label="Departmental endorsements">
+                    <h4 class="mb-2 flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wide text-ns-navy">
+                        <span class="flex items-center gap-1.5"><Building2 class="h-3.5 w-3.5 text-ns-violet" aria-hidden="true" /> Departmental clearances</span>
+                        <span class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold normal-case tracking-normal text-slate-600 ring-1 ring-ns-mist">
+                            {{ doc.endorsements.filter((e) => e.status === 'cleared').length }} of {{ doc.endorsements.length }} cleared
+                        </span>
+                    </h4>
+                    <ul class="grid gap-2 sm:grid-cols-2">
+                        <li v-for="e in doc.endorsements" :key="e.department" class="rounded-xl border border-ns-mist bg-white p-3 shadow-sm">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-ns-ink">{{ officeLabel(e.department) }}</span>
+                                <span :class="['rounded-full px-2 py-0.5 text-[11px] font-bold capitalize', ENDORSEMENT_TONE[e.status] ?? 'bg-slate-100 text-slate-700']">
+                                    {{ e.status }}
+                                </span>
+                            </div>
+                            <p v-if="e.remarks" class="mt-1.5 text-xs text-red-700">{{ e.remarks }}</p>
+                        </li>
+                    </ul>
+                </section>
 
                 <!-- Papers: what was asked for, and where each one stands -->
                 <section v-if="items.length" aria-label="Papers in this folder">
-                    <h4 class="mb-2 flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wide text-[#3D2470]">
-                        <span class="flex items-center gap-1.5"><Paperclip class="h-3.5 w-3.5" aria-hidden="true" /> Papers in this folder</span>
-                        <span class="font-semibold normal-case tracking-normal text-gray-600">{{ papersDone }} of {{ items.length }} verified</span>
+                    <h4 class="mb-2 flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wide text-ns-navy">
+                        <span class="flex items-center gap-1.5"><Paperclip class="h-3.5 w-3.5 text-ns-violet" aria-hidden="true" /> Papers in this folder</span>
+                        <span class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold normal-case tracking-normal text-slate-600 ring-1 ring-ns-mist">
+                            {{ papersDone }} of {{ items.length }} verified
+                        </span>
                     </h4>
                     <ul class="space-y-2">
-                        <li v-for="{ req, att } in items" :key="req.id" class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/5">
+                        <li v-for="{ req, att } in items" :key="req.id" class="rounded-xl border border-ns-mist bg-white p-3.5 shadow-sm">
                             <div class="flex items-start justify-between gap-3">
                                 <div class="min-w-0">
-                                    <p class="text-sm font-semibold text-[#1B1340]">{{ req.name }}</p>
-                                    <p v-if="att?.linked" class="flex items-center gap-1 truncate text-xs text-gray-600">
+                                    <p class="text-sm font-bold text-ns-ink">{{ req.name }}</p>
+                                    <p v-if="att?.linked" class="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-600">
                                         <Link2 class="h-3 w-3 shrink-0" aria-hidden="true" /> Linked {{ att.linked.tracking_number }}
                                         <span v-if="att.linked.valid" class="font-semibold text-emerald-700">· system-verified</span>
                                     </p>
-                                    <p v-else-if="att" class="truncate text-xs text-gray-600">{{ att.original_name }}</p>
+                                    <p v-else-if="att?.from_profile" class="mt-0.5 truncate text-xs font-semibold text-emerald-700">
+                                        {{ att.original_name }} · auto-verified from profile
+                                    </p>
+                                    <p v-else-if="att" class="mt-0.5 truncate text-xs text-slate-500">{{ att.original_name }}</p>
                                 </div>
                                 <span class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold capitalize"
-                                      :class="att ? (att.linked && !att.linked.valid ? 'bg-red-100 text-red-900' : attachmentStyle[att.review_status]) : 'bg-gray-100 text-gray-700'">
+                                      :class="att ? (att.linked && !att.linked.valid ? 'bg-red-100 text-red-900' : attachmentStyle[att.review_status]) : 'bg-slate-100 text-slate-600'">
                                     {{ att ? (att.linked && !att.linked.valid ? 'no longer valid' : att.review_status) : 'not provided' }}
                                 </span>
                             </div>
@@ -259,21 +284,21 @@ function payOnline() {
                             </p>
 
                             <!-- Provide or replace this paper -->
-                            <div v-if="needsInput(att)" class="mt-2 space-y-2">
+                            <div v-if="needsInput(att)" class="mt-2.5 space-y-2">
                                 <template v-if="isIssued(req)">
                                     <button v-for="d in linkable[req.id] ?? []" :key="d.id" type="button"
                                             :disabled="uploading === req.id" @click="linkItem(req, d.id)"
-                                            class="flex w-full items-center gap-2 rounded-xl bg-white px-3 py-2 text-left text-sm ring-1 ring-gray-200 hover:ring-[#3D2470]/40">
+                                            class="flex w-full items-center gap-2 rounded-xl border border-ns-mist bg-ns-canvas px-3 py-2 text-left text-sm transition hover:border-ns-violet/40 hover:bg-ns-mist/50">
                                         <BadgeCheck class="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-                                        <span class="min-w-0 truncate">Link my approved {{ d.document_type }}
-                                            <span class="font-mono text-xs text-gray-600">{{ d.tracking_number }}</span></span>
+                                        <span class="min-w-0 truncate font-medium text-ns-ink">Link my approved {{ d.document_type }}
+                                            <span class="font-mono text-xs text-slate-500">{{ d.tracking_number }}</span></span>
                                     </button>
                                     <button v-if="!(linkable[req.id] ?? []).length && !inProgress[req.id]" type="button"
                                             @click="emit('request-first', doc.document_type, req.satisfied_by_type)"
-                                            class="inline-flex items-center gap-2 rounded-xl bg-[#F04A2B] px-3 py-2 text-sm font-bold text-white hover:bg-[#D93C1E]">
-                                        <Send class="h-4 w-4" aria-hidden="true" /> Request your {{ req.satisfied_by_type }} first
+                                            class="inline-flex items-center gap-2 rounded-xl bg-ns-coral px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:brightness-95">
+                                        <Send class="h-3.5 w-3.5" aria-hidden="true" /> Request your {{ req.satisfied_by_type }} first
                                     </button>
-                                    <p v-else-if="!(linkable[req.id] ?? []).length" class="text-sm text-sky-900">
+                                    <p v-else-if="!(linkable[req.id] ?? []).length" class="text-xs font-medium text-sky-900">
                                         Your {{ req.satisfied_by_type }} is still being processed. Come back once it is approved.
                                     </p>
                                 </template>
@@ -282,56 +307,54 @@ function payOnline() {
                                                :busy="uploading === req.id" @captured="uploadFile(req, $event)" />
 
                                 <label v-else-if="!isIssued(req) || req.allow_upload_fallback"
-                                       class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#F1E8F6] px-3 py-2 text-sm font-semibold text-[#3D2470] hover:bg-[#E8DAF1]">
+                                       class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-ns-mist px-3.5 py-2 text-xs font-bold text-ns-navy transition hover:bg-ns-violet/15">
                                     <Upload class="h-4 w-4" aria-hidden="true" />
                                     {{ uploading === req.id ? 'Uploading…' : att ? 'Upload a new file' : 'Upload file' }}
                                     <input type="file" accept=".jpg,.jpeg,.png,.pdf" class="sr-only" :aria-label="`${att ? 'Upload a new file for' : 'Upload'} ${req.name}`"
                                            :disabled="uploading === req.id" @change="uploadItem(req, $event)" />
                                 </label>
                             </div>
-                            <p v-if="uploadError[req.id]" role="alert" class="mt-1 text-sm text-red-700">{{ uploadError[req.id] }}</p>
+                            <p v-if="uploadError[req.id]" role="alert" class="mt-1.5 text-xs font-semibold text-red-700">{{ uploadError[req.id] }}</p>
                         </li>
                     </ul>
                 </section>
 
                 <!-- Fee, assessed when staff approved the request -->
-                <div v-if="doc.status === 'approved' && Number(doc.fee_total) > 0" class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-black/5">
-                    <p class="font-bold text-[#1B1340]">Amount due at the counter: {{ peso(doc.fee_total) }}</p>
-                    <ul v-if="doc.fee_breakdown?.lines?.length" class="mt-2 space-y-1 text-sm text-gray-700">
+                <div v-if="doc.status === 'approved' && Number(doc.fee_total) > 0" class="rounded-xl border border-ns-mist bg-white p-4 shadow-sm">
+                    <p class="font-extrabold text-ns-ink">Amount due at the counter: <span class="tabular-nums">{{ peso(doc.fee_total) }}</span></p>
+                    <ul v-if="doc.fee_breakdown?.lines?.length" class="mt-2 space-y-1 text-sm text-slate-700">
                         <li v-for="l in doc.fee_breakdown.lines" :key="l.label" class="flex justify-between gap-3">
                             <span>{{ l.label }}</span><span class="tabular-nums">{{ peso(l.amount) }}</span>
                         </li>
                     </ul>
-                    <p class="mt-2 text-xs text-gray-600">Pay at the counter, or online below. The clerk will check these details against your QR code and tracking number.</p>
-                    <button type="button" :disabled="paying" @click="payOnline"
-                            class="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#3D2470] px-4 py-2 text-sm font-bold text-white hover:bg-[#2E1B58] disabled:opacity-50">
-                        <CreditCard class="h-4 w-4" aria-hidden="true" /> {{ paying ? 'Opening checkout…' : 'Pay online' }}
-                    </button>
-                    <p v-if="convenienceFee > 0" class="mt-1 text-xs text-gray-600">Online payments add a {{ peso(convenienceFee) }} convenience fee. Your document is released as soon as the payment goes through.</p>
+                    <p class="mt-2 text-xs text-slate-500">Settle this fee directly at the official {{ isCity ? 'City Hall' : 'Barangay Hall' }} counter when you present your QR code and tracking number.</p>
                 </div>
 
                 <!-- Verification QR -->
-                <div v-if="['approved', 'released'].includes(doc.status) && doc.verify_url" class="flex flex-wrap items-center gap-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-black/5">
-                    <img :src="route('documents.qr', doc.id)" alt="Verification QR code" loading="lazy" class="h-28 w-28 rounded-lg bg-white p-1 ring-1 ring-gray-200" />
-                    <div class="min-w-0 flex-1 text-sm text-gray-800">
-                        <p class="flex items-center gap-1.5 font-bold text-[#1B1340]"><QrCode class="h-4 w-4" aria-hidden="true" /> Your verification QR</p>
-                        <p class="mt-1">{{ doc.status === 'released' ? 'Valid. Let others scan this to confirm your document is genuine.' : 'Show this at the counter. It becomes valid once the document is released.' }}</p>
-                        <p v-if="doc.status === 'approved'" class="mt-2 font-semibold">Bring: {{ bringFor(doc.document_type).join(' · ') }}</p>
-                        <a :href="doc.verify_url" target="_blank" rel="noopener" class="mt-2 inline-block font-semibold text-[#3D2470] underline">Open verification page</a>
+                <div v-if="['approved', 'released'].includes(doc.status) && doc.verify_url" class="flex flex-wrap items-center gap-4 rounded-xl border border-ns-mist bg-white p-4 shadow-sm">
+                    <img :src="route('documents.qr', doc.id)" alt="Verification QR code" loading="lazy" class="h-28 w-28 rounded-xl bg-white p-1.5 ring-1 ring-ns-mist" />
+                    <div class="min-w-0 flex-1 text-sm text-slate-700">
+                        <p class="flex items-center gap-1.5 font-bold text-ns-ink"><QrCode class="h-4 w-4 text-ns-violet" aria-hidden="true" /> Your verification QR</p>
+                        <p class="mt-1 text-xs leading-relaxed sm:text-sm">{{ doc.status === 'released' ? 'Valid. Let others scan this to confirm your document is genuine.' : 'Show this at the counter. It becomes valid once the document is released.' }}</p>
+                        <p v-if="doc.status === 'approved'" class="mt-2 text-xs font-semibold text-ns-ink sm:text-sm">Bring: {{ bringFor(doc.document_type).join(' · ') }}</p>
+                        <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
+                            <a :href="route('documents.qr', { documentRequest: doc.id, download: 1 })"
+                               :download="`${doc.tracking_number}-qr.svg`"
+                               class="inline-flex items-center gap-1.5 rounded-xl bg-ns-violet px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-110">
+                                <Download class="h-3.5 w-3.5" aria-hidden="true" /> Download QR code
+                            </a>
+                            <a :href="doc.verify_url" target="_blank" rel="noopener" class="inline-block text-xs font-bold text-ns-violet underline sm:text-sm">Open verification page</a>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Claimed -->
-                <div v-if="doc.status === 'released'" class="rounded-xl bg-white p-4 text-sm text-gray-800 shadow-sm ring-1 ring-black/5">
+                <div v-if="doc.status === 'released'" class="rounded-xl border border-emerald-200 bg-white p-4 text-sm text-slate-700 shadow-sm">
                     <p class="flex items-center gap-1.5 font-bold text-emerald-800"><BadgeCheck class="h-4 w-4" aria-hidden="true" /> Issued</p>
-                    <p class="mt-1">
+                    <p class="mt-1 text-xs leading-relaxed sm:text-sm">
                         Released on {{ fmtDate(doc.released_at) }}<span v-if="doc.official_receipt_no"> · OR no. {{ doc.official_receipt_no }}</span>.
-                        You can use it as a requirement for other requests.
+                        Claim your official stamped print at your {{ isCity ? 'City Hall' : 'Barangay Hall' }} counter, or link it inside NagaSync for other requests.
                     </p>
-                    <a v-if="canDownload" :href="route('documents.pdf', doc.id)" target="_blank" rel="noopener"
-                       class="mt-3 inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">
-                        <Download class="h-4 w-4" aria-hidden="true" /> Download PDF certificate
-                    </a>
                 </div>
             </div>
         </div>

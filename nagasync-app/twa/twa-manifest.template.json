@@ -1,0 +1,57 @@
+{
+    "packageId": "ph.gov.naga.nagasync",
+    "host": "REPLACE_WITH_PRODUCTION_DOMAIN",
+    "name": "NagaSync",
+    "launcherName": "NagaSync",
+    "display": "standalone",
+    "themeColor": "#1B1340",
+    "themeColorDark": "#0C1122",
+    "navigationColor": "#1B1340",
+    "navigationColorDark": "#0C1122",
+    "navigationDividerColor": "#1B1340",
+    "navigationDividerColorDark": "#0C1122",
+    "backgroundColor": "#F8F7FC",
+    "enableNotifications": true,
+    "startUrl": "/app",
+    "iconUrl": "https://REPLACE_WITH_PRODUCTION_DOMAIN/icons/icon-512.png",
+    "maskableIconUrl": "https://REPLACE_WITH_PRODUCTION_DOMAIN/icons/icon-maskable-512.png",
+    "splashScreenFadeOutDuration": 300,
+    "signingKey": {
+        "path": "./android.keystore",
+        "alias": "nagasync"
+    },
+    "appVersionName": "1.0.0",
+    "appVersionCode": 1,
+    "shortcuts": [
+        {
+            "name": "Services",
+            "shortName": "Services",
+            "url": "https://REPLACE_WITH_PRODUCTION_DOMAIN/services",
+            "chosenIconUrl": "https://REPLACE_WITH_PRODUCTION_DOMAIN/icons/icon-192.png"
+        },
+        {
+            "name": "My Documents",
+            "shortName": "Documents",
+            "url": "https://REPLACE_WITH_PRODUCTION_DOMAIN/documents",
+            "chosenIconUrl": "https://REPLACE_WITH_PRODUCTION_DOMAIN/icons/icon-192.png"
+        }
+    ],
+    "generatorApp": "bubblewrap-cli",
+    "webManifestUrl": "https://REPLACE_WITH_PRODUCTION_DOMAIN/manifest.webmanifest",
+    "fallbackType": "customtabs",
+    "features": {
+        "locationDelegation": {
+            "enabled": true
+        },
+        "playBilling": {
+            "enabled": false
+        }
+    },
+    "alphaDependencies": {
+        "enabled": false
+    },
+    "enableSiteSettingsShortcut": true,
+    "isChromeOSOnly": false,
+    "orientation": "portrait",
+    "minSdkVersion": 23
+}

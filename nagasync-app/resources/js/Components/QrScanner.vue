@@ -157,10 +157,10 @@ onBeforeUnmount(() => {
 <template>
     <Teleport to="body">
         <div class="fixed inset-0 z-[55] flex items-center justify-center px-4" @keydown.esc.stop.prevent="emit('close')">
-            <button type="button" tabindex="-1" aria-label="Close scanner" class="absolute inset-0 bg-ns-ink/80" @click="emit('close')"></button>
+            <button type="button" tabindex="-1" aria-label="Close scanner" class="absolute inset-0 bg-[#0e1026]/65 backdrop-blur-md" @click="emit('close')"></button>
 
             <div ref="dialog" role="dialog" aria-modal="true" aria-labelledby="qr-title" tabindex="-1" @keydown="trap"
-                 class="relative w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl focus:outline-none">
+                 class="mac-window ns-sheet-enter relative w-full max-w-md overflow-hidden rounded-[1.75rem] p-5 shadow-mac-sheet focus:outline-none">
                 <div class="flex items-center justify-between gap-3">
                     <h2 id="qr-title" class="text-lg font-bold text-ns-ink">Scan QR code</h2>
                     <button type="button" aria-label="Close scanner" @click="emit('close')"
@@ -190,7 +190,7 @@ onBeforeUnmount(() => {
                 </p>
 
                 <div class="mt-4 flex flex-wrap justify-between gap-2">
-                    <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#F1E8F6] px-4 py-2 text-sm font-semibold text-ns-ink hover:bg-[#E5D6EE] focus-within:ring-2 focus-within:ring-ns-violet">
+                    <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-ns-violet/10 px-4 py-2 text-sm font-semibold text-ns-navy transition hover:bg-ns-violet/20 focus-within:ring-2 focus-within:ring-ns-violet">
                         <ImageUp class="h-4 w-4" aria-hidden="true" /> {{ reading ? 'Reading…' : 'Choose a photo' }}
                         <input type="file" accept="image/*" class="sr-only" :disabled="reading" @change="onPhoto" />
                     </label>

@@ -2,8 +2,8 @@
 import { onMounted, ref } from 'vue';
 
 const model = defineModel({
-    type: String,
-    required: true,
+    default: '',
+    validator: (value) => value === null || value === undefined || typeof value === 'string' || typeof value === 'number',
 });
 
 const input = ref(null);
@@ -19,7 +19,7 @@ defineExpose({ focus: () => input.value.focus() });
 
 <template>
     <input
-        class="rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+        class="rounded-xl border-slate-300/80 bg-white/85 shadow-sm transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25"
         v-model="model"
         ref="input"
     />

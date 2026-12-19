@@ -10,7 +10,7 @@ const props = defineProps({
     dark: Boolean,
 });
 
-const colors = { coral: '#e8445a', orange: '#ffa51f', teal: '#3ccfe0', violet: '#5b4bdb' };
+const colors = { coral: '#dd6161', orange: '#b95f7b', teal: '#4a59d0', violet: '#825ca7' };
 const clamped = computed(() => Math.max(0, Math.min(100, Math.round(props.percent))));
 const radius = computed(() => (props.size - props.stroke) / 2);
 const circumference = computed(() => 2 * Math.PI * radius.value);

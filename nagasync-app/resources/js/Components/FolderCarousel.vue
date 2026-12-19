@@ -9,8 +9,8 @@ defineProps({ title: { type: String, default: 'Services' }, items: { type: Array
 const track = ref(null);
 const scrollByCard = (dir) => track.value?.scrollBy({ left: dir * 200, behavior: 'smooth' });
 
-const tones = { orange: 'bg-ns-orange/20', teal: 'bg-ns-teal/25', coral: 'bg-ns-coral/15', violet: 'bg-ns-violet/15' };
-const btn = 'flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-card transition hover:shadow-md active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet';
+const tones = { orange: 'bg-ns-coral/15 text-ns-coral', teal: 'bg-ns-cobalt/15 text-ns-cobalt', coral: 'bg-ns-mauve/15 text-ns-mauve', violet: 'bg-ns-violet/15 text-ns-violet' };
+const btn = 'flex h-10 w-10 items-center justify-center rounded-full border border-white/80 bg-white/85 shadow-card backdrop-blur-md transition hover:bg-white hover:shadow-md active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet';
 </script>
 
 <template>
@@ -27,7 +27,7 @@ const btn = 'flex h-11 w-11 items-center justify-center rounded-full bg-white sh
         <div ref="track" data-testid="folder-carousel" tabindex="0" :aria-label="`${title}, scrollable`"
             class="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-smooth rounded-2xl px-4 pb-3 pt-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet motion-reduce:scroll-auto sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:px-0">
             <Link v-for="item in items" :key="item.href" :href="item.href" data-testid="folder-card"
-                  class="group w-44 shrink-0 snap-start rounded-3xl bg-white p-4 shadow-card transition duration-150 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet motion-reduce:transition-none">
+                  class="mac-window group w-44 shrink-0 snap-start rounded-[1.5rem] p-4 transition duration-200 hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ns-violet motion-reduce:transition-none">
                 <span :class="['flex h-10 w-10 items-center justify-center rounded-2xl', tones[item.tone]]">
                     <component :is="iconFor(item.icon)" class="h-5 w-5" aria-hidden="true" />
                 </span>

@@ -36,10 +36,10 @@ watch(() => props.open, async (v) => {
 </script>
 
 <template>
-    <div v-if="open" class="fixed inset-0 z-[55] flex items-center justify-center px-4"
+    <div v-if="open" class="fixed inset-0 z-[70] flex items-center justify-center px-4"
          role="alertdialog" aria-modal="true" :aria-label="title" @keydown.esc.stop="emit('cancel')">
-        <button type="button" tabindex="-1" aria-label="Cancel" class="absolute inset-0 bg-ns-ink/60" @click="emit('cancel')"></button>
-        <div ref="box" class="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+        <button type="button" tabindex="-1" aria-label="Cancel" class="absolute inset-0 bg-[#080c17]/55 backdrop-blur-md" @click="emit('cancel')"></button>
+        <div ref="box" class="ns-sheet-enter relative w-full max-w-md rounded-[1.65rem] border border-white/80 bg-white/95 p-6 shadow-mac-sheet backdrop-blur-2xl">
             <h2 class="text-lg font-bold text-ns-ink">{{ title }}</h2>
             <p v-if="message" class="mt-2 text-sm text-slate-600">{{ message }}</p>
             <div v-if="$slots.default" class="mt-4"><slot /></div>
